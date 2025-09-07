@@ -1,0 +1,7 @@
+streak#
+longest streak#
+dotted line on table to indicate missed runs#
+running PB and PW on graph #nvm
+fix thing about colour carrying over gaps in graph#
+predicted date for milestones
+count of parks done
