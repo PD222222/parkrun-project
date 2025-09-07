@@ -24,53 +24,14 @@
 
 .styled-table tbody tr.highlight {
     background-color: yellow;
-    font-weight: bold;
+    /* font-weight: bold; */
+    text-shadow: 0 0 1px currentColor, 0 0 1px currentColor; /* Simulate bold without changing sizing */
 }
 
 .Overall {
     background-color: black !important;
     color: white !important;
 }
-
-/* .Wammy {
-    background-color: darkgreen !important;
-    color: white !important;
-}
-
-.Hanley {
-    background-color: fuchsia !important;
-    color: black !important;
-}
-
-.Trentham {
-    background-color: orange !important;
-    color: black !important;
-}
-
-.Ruthin {
-    background-color: cyan !important;
-    color: black !important;
-}
-
-.Stockport {
-    background-color: purple !important;
-    color: white !important;
-}
-
-.Prospect {
-    background-color: greenyellow !important;
-    color: black !important;
-}
-
-.Reading {
-    background-color: indianred !important;
-    color: black !important;
-} 
-
-.Heartlands {
-    background-color: lightseagreen !important;
-    color: black !important;
-} */
 
 .styled-table .missed-one {
     border-top: dashed 2px black;
