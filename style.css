@@ -1,0 +1,217 @@
+.styled-table thead th {
+    font-style: bold;
+    background-color: darkslateblue;
+    color: white;
+}
+
+.styled-table th,
+.styled-table td {
+    padding: 2px 6px;
+    border: black 1px solid;
+}
+
+.styled-table {
+    border-collapse: collapse;
+}
+
+.styled-table td.mid-cell {
+    text-align: center;
+}
+
+.styled-table tbody tr:nth-child(odd) {
+    background-color: powderblue;
+}
+
+.styled-table tbody tr.highlight {
+    background-color: yellow;
+    font-weight: bold;
+}
+
+.Overall {
+    background-color: black !important;
+    color: white !important;
+}
+
+/* .Wammy {
+    background-color: darkgreen !important;
+    color: white !important;
+}
+
+.Hanley {
+    background-color: fuchsia !important;
+    color: black !important;
+}
+
+.Trentham {
+    background-color: orange !important;
+    color: black !important;
+}
+
+.Ruthin {
+    background-color: cyan !important;
+    color: black !important;
+}
+
+.Stockport {
+    background-color: purple !important;
+    color: white !important;
+}
+
+.Prospect {
+    background-color: greenyellow !important;
+    color: black !important;
+}
+
+.Reading {
+    background-color: indianred !important;
+    color: black !important;
+} 
+
+.Heartlands {
+    background-color: lightseagreen !important;
+    color: black !important;
+} */
+
+.styled-table .missed-one {
+    border-top: dashed 2px black;
+}
+
+.green {
+    color: black;
+    background-color: #7fff7f;
+}
+
+.red {
+    color: black;
+    background-color: #ff7f7f;
+}
+
+.big-green {
+    background-color: #00FF00;
+    color: black;
+    font-weight: bold;
+}
+
+.big-red {
+    background-color: #Ff0000;
+    color: white;
+    font-weight: bold;
+}
+
+.divisor {
+    display: flex;
+    gap: 20px;
+}
+
+.individual-parks {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    /* two equal-width columns */
+    gap: 10px;
+    /* optional spacing between columns */
+}
+
+.styled-table td.overall-col {
+    border-left: black 2px solid;
+    border-right: black 2px solid;
+}
+
+.styled-table tr.overall-row td {
+    border-bottom: black 2px solid;
+}
+
+#runWindow {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 0;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+  /* transition: width 0.3s ease; */
+  z-index: 1000;
+  pointer-events: none;
+}
+
+#runWindow.active {
+  width: 100%;
+  pointer-events: auto;
+}
+
+#runWindow-content {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  background: #fff;
+  padding: 30px;
+  box-shadow: -2px 0 5px rgba(0, 0, 0, 0.3);
+  overflow-y: auto;
+}
+
+dl dt {
+    font-weight: bold;
+}
+dl dt::after {
+    content: ":";
+}
+dl dd {
+    margin-left: 2px;
+}
+
+.progress-bars {
+    margin-top: 10px;
+}
+
+.progress-container {
+    margin-bottom: 5px;
+}
+
+.progress-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 10px; /* spacing between bar and percentage */
+}
+
+.progress-wrapper progress {
+    flex: 1;
+    height: 20px; /* optional: to make progress bar more visible */
+}
+
+.progress-label-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.progress-label-container p {
+    margin:0px;
+}
+
+.percentage {
+    min-width: 40px;
+    text-align: right;
+    font-weight: bold;
+}
+
+progress {
+    appearance: none;
+    border-radius: 10px;
+}
+
+progress::-webkit-progress-bar {
+    background-color: #eee;
+    border-radius: 5px;
+}
+
+progress::-webkit-progress-value {
+    background-color: var(--progress-color, #4caf50);
+    border-radius: 5px;
+}
+
+/* Firefox */
+progress::-moz-progress-bar {
+    background-color: var(--progress-color, #4caf50);
+}
+
