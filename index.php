@@ -188,8 +188,10 @@ while ($row = $result->fetch_assoc()) {
         }
     }
 
-    if ($latestRunDate == null || $date > $latestRunDate) {
-        $latestRunDate = $date;
+    $dateAsDate = DateTime::createFromFormat('d/m/Y', $date);
+    if ($latestRunDate == null || $dateAsDate > $latestRunDate) {
+        // echo $date;
+        $latestRunDate = $dateAsDate;
     }
 }
 
@@ -484,6 +486,11 @@ foreach ($park_data as $park => &$parkData) {
 
                 $runsDone = count($runs);
 
+                $ranToday = false;
+                if ($latestRunDate->format('Y-m-d') === (new DateTime)->format('Y-m-d')) {
+                    $ranToday = true;
+                }
+
                 foreach ($milestones as $milestone) {
                     $colour = $milestoneColours[$milestone] ?? '#4caf50'; // fallback color
                     $percentage = min(100, round(($runsDone / $milestone) * 100));
@@ -492,10 +499,6 @@ foreach ($park_data as $park => &$parkData) {
                     echo "<label for='milestone-bar-$milestone'>$milestone runs</label>";
                     if ($percentage < 100) {
                         $needed = $milestone - $runsDone;
-                        $ranToday = false;
-                        if ($latestRunDate == new DateTime) {
-                            $ranToday = true;
-                        }
                         $estimatedDate = getSaturdayFromNow($needed, $ranToday);
                         echo "<p>Estimated: $estimatedDate</p>";
                     } else {
@@ -800,9 +803,6 @@ foreach ($park_data as $park => &$parkData) {
                     trace.hovertemplate = 'Date: %{x}<br>Time: %{text}<extra></extra>';
                 });
 
-                // ✅ Define seconds-to-HH:MM function
-
-
                 var plotWithAverage = [...plotData];
                 var allY = [];
                 plotData.forEach(trace => {
@@ -826,22 +826,6 @@ foreach ($park_data as $park => &$parkData) {
                         showlegend: true,
                         hoverinfo: 'skip'  // 👈 disables hover on this trace
                     });
-
-                    // const minY = calculateCumulativeMin(trace.y);
-                    // plotWithAverage.push({
-                    //     x: trace.x,
-                    //     y: minY,
-                    //     type: 'scatter',
-                    //     mode: 'lines',
-                    //     name: `min`,
-                    //     line: {
-                    //         dash: 'dot',
-                    //         width: 2,
-                    //         color: 'rgba(100, 100, 100, 0.8)'
-                    //     },
-                    //     showlegend: true,
-                    //     hoverinfo: 'skip'  // 👈 disables hover on this trace
-                    // });
                 });
 
                 var timeTicks = [
@@ -871,7 +855,7 @@ foreach ($park_data as $park => &$parkData) {
                 }));
 
                 var layout = {
-                    title: '<?=$graphingPark?>: Time per Run Over Time',
+                    title: '<?= $graphingPark ?>: Time per Run Over Time',
                     xaxis: { title: 'Date', type: 'date' },
                     yaxis: {
                         title: 'Time (mm:ss)',
