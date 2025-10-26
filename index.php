@@ -101,8 +101,9 @@ echo "</style>";
 
 // $sql = "SELECT pk, date, time, park, position, pos_out_of FROM runs ORDER BY date";
 
-// $sql = "SELECT pk, date, time, park, position, pos_out_of FROM runs2 WHERE runner='5692455' ORDER BY date";//louis
-$sql = "SELECT pk, date, time, park, position, pos_out_of FROM runs2 WHERE runner='10632350' ORDER BY date";//me
+$runners = ['paddi'=>10632350, 'louis'=>5692455,'josh'=>9303531];
+$whoRun = 'paddi';
+$sql = "SELECT pk, date, time, park, position, pos_out_of FROM runs2 WHERE runner='".$runners[$whoRun]."' ORDER BY date";
 $result = $conn->query($sql);
 
 // Initialize tracking
