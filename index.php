@@ -34,13 +34,15 @@ function time_to_secs(string $time): int
     return ($h * 3600) + ($m * 60) + $s;
 }
 
-function secs_to_time(int $seconds): string
+function secs_to_time(float $seconds): string
 {
+    $seconds = (int) $seconds; // cast to int
     $h = floor($seconds / 3600);
     $m = floor(($seconds % 3600) / 60);
     $s = $seconds % 60;
     return sprintf("%02d:%02d:%02d", $h, $m, $s);
 }
+
 
 function format_to_mmss(string $time): string
 {
@@ -179,7 +181,9 @@ while ($row = $result->fetch_assoc()) {
             //kept streak
             $streak[0]++;
             $streak[2] = $date;
-        } else {
+        } else if (gap_in_dates($date, $streak[2]) <= 7) {
+            continue;
+        }else {
             //lost streak
             if ($streak[0] > $longestStreak[0]) {
                 //new longest streak
@@ -306,7 +310,7 @@ foreach ($park_data as $park => &$parkData) {
 
                     $missedOne = '';
                     if ($prevDate != null) {
-                        if (gap_in_dates($date, $prevDate) != 7) {
+                        if (gap_in_dates($date, $prevDate) > 7) {
                             $missedOne = 'missed-one';
                         }
                     }
@@ -744,7 +748,7 @@ foreach ($park_data as $park => &$parkData) {
             // usort($runs2, fn($a, $b) => strtotime($a['date']) <=> strtotime($b['date']));
         
             foreach ($runs2 as $index => $run) {
-                if ($run['park'] !== $currentPark || gap_in_dates($prevDate, $run['date']) != 7) {
+                if ($run['park'] !== $currentPark || gap_in_dates($prevDate, $run['date']) > 7) {
                     // Save previous range
                     if ($currentPark !== null && $startDate !== null) {
                         $x0 = DateTime::createFromFormat('d/m/Y', $startDate);
