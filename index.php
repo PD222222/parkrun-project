@@ -103,9 +103,9 @@ echo "</style>";
 
 // $sql = "SELECT pk, date, time, park, position, pos_out_of FROM runs ORDER BY date";
 
-$runners = ['paddi'=>10632350, 'louis'=>5692455,'josh'=>9303531];
+$runners = ['paddi' => 10632350, 'louis' => 5692455, 'josh' => 9303531];
 $whoRun = 'paddi';
-$sql = "SELECT pk, date, time, park, position, pos_out_of FROM runs2 WHERE runner='".$runners[$whoRun]."' ORDER BY date";
+$sql = "SELECT pk, date, time, park, position, pos_out_of FROM runs2 WHERE runner='" . $runners[$whoRun] . "' ORDER BY date";
 $result = $conn->query($sql);
 
 // Initialize tracking
@@ -182,14 +182,19 @@ while ($row = $result->fetch_assoc()) {
             $streak[0]++;
             $streak[2] = $date;
         } else if (gap_in_dates($date, $streak[2]) <= 7) {
+            //ignore christmas/new year runs
             continue;
-        }else {
+        } else {
             //lost streak
             if ($streak[0] > $longestStreak[0]) {
                 //new longest streak
                 $longestStreak = $streak;
             }
             $streak = [1, $date, $date];
+        }
+        if ($streak[0] > $longestStreak[0]) {
+            //new longest streak
+            $longestStreak = $streak;
         }
     }
 
