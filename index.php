@@ -51,6 +51,11 @@ function format_to_mmss(string $time): string
     return sprintf("%02d:%02d", $totalMinutes, $s);
 }
 
+function last_two_digits(string $value): string
+{
+    return substr($value, -2);
+}
+
 function pos_to_percent(float $posDecimal)
 {
     $posPercent = round($posDecimal * 100) . '%';
@@ -86,6 +91,16 @@ function gap_in_dates(string|DateTime $d1, string|DateTime $d2)
 $sql = "SELECT name, full_name, colour, colour2 FROM parks";
 $result = $conn->query($sql);
 
+
+$alphabeteer = [];
+foreach (str_split("abcdefghijklmnopqrstuvwxyz") as $char) {
+    $alphabeteer[$char] = [];
+}
+// $parkrunChallenge = [];
+// foreach (str_split("parkrun") as $char) {
+//     $parkrunChallenge[$char] = [];
+// }
+
 $parkColours = [];
 echo "<style>";
 while ($row = $result->fetch_assoc()) {
@@ -97,6 +112,9 @@ while ($row = $result->fetch_assoc()) {
     echo "color: $col2 !important;";
     echo "}";
     $parkColours[$name] = [$col1, $col2];
+    $fullName = $row['full_name'];
+    $firstChar = substr($fullName,0,1);
+    $alphabeteer[$firstChar][] = $fullName;
 
 }
 echo "</style>";
@@ -121,11 +139,22 @@ $milestones = [25, 50, 100, 250, 500, 1000];
 $milestoneAchieves = [];
 $milestoneColours = [25 => '#9979CC', 50 => '#FE2229', 100 => '#1B191C', 250 => '#205F62', 500 => '#014EC9', 1000 => '#FDEB20'];
 
+//challenges
+$stopwatchBingo = [];
+for ($i = 0; $i < 60; $i++) {
+    $stopwatchBingo[sprintf("%02d", $i)] = [];
+}
+$positionBingo = [];
+for ($i = 0; $i < 100; $i++) {
+    $positionBingo[sprintf("%02d", $i)] = [];
+}
+$dateBingo = [];
+
 $latestRunDate = null;
 while ($row = $result->fetch_assoc()) {
     $pk = (int) $row['pk'];
     $park = $row['park'];
-    $date = date("d/m/Y", strtotime($row['date']));
+    $date = date("d/m/Y", strtotime($row['date'])); //this makes a string
     $time = $row['time'];
     $pos = (int) $row['position'];
     $out_of = (int) $row['pos_out_of'];
@@ -168,11 +197,21 @@ while ($row = $result->fetch_assoc()) {
         'is_overall_running_pw' => $overall['time']['is_worst'],
         'run_num_overall' => $runNumOverall,
         'run_num_park' => count($park_data[$park]['runs']) + 1
-
     ];
 
     $park_data[$park]['runs'][$pk] = $runs[$pk];
 
+    //challenges
+    $stopwatchBingo[last_two_digits($time)][] = $pk;
+    $positionBingo[last_two_digits($pos)][] = $pk;
+    $yearlessDate = substr($date, 0, 5);
+    if (isset($dateBingo[$yearlessDate])) {
+        $dateBingo[$yearlessDate][] = $pk;
+    } else {
+        $dateBingo[$yearlessDate] = [$pk];
+    }
+
+    //streak
     if ($streak == []) {
         $streak = [1, $date, $date];
         $longestStreak = $streak;
@@ -203,6 +242,8 @@ while ($row = $result->fetch_assoc()) {
         // echo $date;
         $latestRunDate = $dateAsDate;
     }
+
+
 }
 
 function rankByKey(array &$data, string $keyName, string $newKey, bool $descending = true): array
@@ -264,7 +305,7 @@ foreach ($park_data as $park => &$parkData) {
 </head>
 
 <body>
-    <div class="divisor">
+    <div class="divisor" id="runs">
         <div class="big-table">
             <table class="styled-table" id="main-table">
                 <thead>
@@ -286,8 +327,6 @@ foreach ($park_data as $park => &$parkData) {
                 </thead>
                 <?php
                 $prevDate = null;
-
-
 
                 foreach ($runs as $pk => $row) {
 
@@ -376,7 +415,7 @@ foreach ($park_data as $park => &$parkData) {
                 ?>
             </table>
         </div>
-        <div class="mini-tables">
+        <div class="mini-tables column">
             <div class="overall-table">
                 <table class="styled-table">
                     <thead>
@@ -469,63 +508,9 @@ foreach ($park_data as $park => &$parkData) {
                 }
                 ?>
             </div>
-            <div class="progress-bars">
-                <?php
-                function getSaturdayFromNow($n, $ranToday)
-                {
-                    $date = new DateTime();
-                    if ($ranToday) {
-                        $n += 1;
-                    }
 
-                    // Find the next Saturday (or today if today is Saturday)
-                    if ($date->format('w') != 6) {
-                        $date->modify('next Saturday');
-                    }
-
-                    // If n is 0, return this Saturday
-                    if ($n === 0) {
-                        return $date->format('Y-m-d');
-                    }
-
-                    // Otherwise, add (n - 1) more weeks
-                    $date->modify('+' . ($n - 1) . ' weeks');
-
-                    return $date->format('d/m/Y');
-                }
-
-                $runsDone = count($runs);
-
-                $ranToday = false;
-                if ($latestRunDate->format('Y-m-d') === (new DateTime)->format('Y-m-d')) {
-                    $ranToday = true;
-                }
-
-                foreach ($milestones as $milestone) {
-                    $colour = $milestoneColours[$milestone] ?? '#4caf50'; // fallback color
-                    $percentage = min(100, round(($runsDone / $milestone) * 100));
-                    echo "<div class='progress-container'>";
-                    echo "<div class='progress-label-container'>";
-                    echo "<label for='milestone-bar-$milestone'>$milestone runs</label>";
-                    if ($percentage < 100) {
-                        $needed = $milestone - $runsDone;
-                        $estimatedDate = getSaturdayFromNow($needed, $ranToday);
-                        echo "<p>Estimated: $estimatedDate</p>";
-                    } else {
-                        $achieved = $milestoneAchieves[$milestone];
-                        echo "<p>Achieved: $achieved</p>";
-                    }
-                    echo "</div>";
-                    echo "<div class='progress-wrapper'>";
-                    echo "<progress id='milestone-bar-$milestone' value='$runsDone' max='$milestone' style='--progress-color: $colour;'></progress>";
-                    echo "<span class='percentage'>$percentage%</span>";
-                    echo "</div>"; // .progress-wrapper
-                    echo "</div>"; // .progress-container
-                }
-                ?>
-            </div>
         </div>
-        <div class="park-stats">
+        <div class="park-stats column">
 
             <table class="styled-table">
                 <thead>
@@ -558,7 +543,7 @@ foreach ($park_data as $park => &$parkData) {
                         echo "<td class='$park'>$park</td>";
                         echo "<td>" . reset($ParkRuns)['date'] . "</td>";
                         echo "<td>" . end($ParkRuns)['date'] . "</td>";
-                        echo "<td>" . sizeof($ParkRuns) . "</td>";
+                        echo "<td>" . count($ParkRuns) . "</td>";
 
 
                         echo "<td>" . format_to_mmss(secs_to_time(avg_of_col($ParkRuns, 'seconds'))) . "</td>";
@@ -653,6 +638,151 @@ foreach ($park_data as $park => &$parkData) {
                 </tbody>
             </table>
         </div>
+    </div>
+    <hr>
+    <div class="divisor" id="achievements">
+        <div class="challenges">
+            <p class="challenge-title">Stopwatch bingo</p>
+            <p class="challenge-desc">Get all of the seconds from 00 to 59 in your parkrun finish time</p>
+            <?php
+            $barCompleted = count(array_filter($stopwatchBingo, function ($x) {
+                return count($x) > 0;
+            }));
+            $barMax = 60;
+            $barPercent = round(($barCompleted / $barMax) * 100);
+            ?>
+            <div class="progress-wrapper">
+                <progress value="<?= $barCompleted ?>" max="<?= $barMax ?>"></progress>
+                <span class="percentage"><?= $barPercent ?>%</span>
+            </div>
+
+            <p class="challenge-title">Position bingo</p>
+            <p class="challenge-desc">Get all finish positions from 00-99</p>
+            <?php
+            $barCompleted = count(array_filter($positionBingo, function ($x) {
+                return count($x) > 0;
+            }));
+            $barMax = 100;
+            $barPercent = round(($barCompleted / $barMax) * 100);
+            ?>
+            <div class="progress-wrapper">
+                <progress value="<?= $barCompleted ?>" max="<?= $barMax ?>"></progress>
+                <span class="percentage"><?= $barPercent ?>%</span>
+            </div>
+
+            <p class="challenge-title">Single-ton</p>
+            <p class="challenge-desc">Attend 100 parkruns at the same location</p>
+            <?php
+            $barCompleted = max(
+                array_map('count', array_column($park_data, 'runs'))
+            );
+            $barMax = 100;
+            $barPercent = min(100, round(($barCompleted / $barMax) * 100));
+            ?>
+            <div class="progress-wrapper">
+                <progress value="<?= $barCompleted ?>" max="<?= $barMax ?>"></progress>
+                <span class="percentage"><?= $barPercent ?>%</span>
+            </div>
+
+            <!-- <p class="challenge-title">Daily</p>
+            <p class="challenge-desc">Attend a parkrun on every day of the week</p> -->
+            <p class="challenge-title">Tourist</p>
+            <p class="challenge-desc">Attend 20 different parkrun locations</p>
+            <?php
+            $barCompleted = count($park_data);
+            $barMax = 20;
+            $barPercent = round(($barCompleted / $barMax) * 100);
+            ?>
+            <div class="progress-wrapper">
+                <progress value="<?= $barCompleted ?>" max="<?= $barMax ?>"></progress>
+                <span class="percentage"><?= $barPercent ?>%</span>
+            </div>
+            <p class="challenge-title">Date bingo</p>
+            <p class="challenge-desc">Attend a parkrun on every day of the year</p>
+            <?php
+            $barCompleted = count($dateBingo);
+            $barMax = 366;
+            $barPercent = round(($barCompleted / $barMax) * 100);
+            ?>
+            <div class="progress-wrapper">
+                <progress value="<?= $barCompleted ?>" max="<?= $barMax ?>"></progress>
+                <span class="percentage"><?= $barPercent ?>%</span>
+            </div>
+            <p class="challenge-title">Alphabeteer</p>
+            <p class="challenge-desc">Attend a parkrun starting with every letter of the alphabet</p>
+            <?php
+            $barCompleted = count(array_filter($alphabeteer, function ($x) {
+                return count($x) > 0;
+            }));
+            $barMax = 26;
+            $barPercent = round(($barCompleted / $barMax) * 100);
+            ?>
+            <div class="progress-wrapper">
+                <progress value="<?= $barCompleted ?>" max="<?= $barMax ?>"></progress>
+                <span class="percentage"><?= $barPercent ?>%</span>
+            </div>
+            <p class="challenge-title">Parkrun</p>
+            <p class="challenge-desc">Attend a parkrun starting with every letter of the word parkrun</p>
+            <!-- <p class="challenge-title"></p>
+            <p class="challenge-desc"></p> -->
+
+        </div>
+        <div class="milestones column">
+            <?php
+            function getSaturdayFromNow($n, $ranToday)
+            {
+                $date = new DateTime();
+                if ($ranToday) {
+                    $n += 1;
+                }
+
+                // Find the next Saturday (or today if today is Saturday)
+                if ($date->format('w') != 6) {
+                    $date->modify('next Saturday');
+                }
+
+                // If n is 0, return this Saturday
+                if ($n === 0) {
+                    return $date->format('Y-m-d');
+                }
+
+                // Otherwise, add (n - 1) more weeks
+                $date->modify('+' . ($n - 1) . ' weeks');
+
+                return $date->format('d/m/Y');
+            }
+
+            $runsDone = count($runs);
+
+            $ranToday = false;
+            if ($latestRunDate->format('Y-m-d') === (new DateTime)->format('Y-m-d')) {
+                $ranToday = true;
+            }
+
+            foreach ($milestones as $milestone) {
+                $colour = $milestoneColours[$milestone] ?? '#4caf50'; // fallback color
+                $percentage = min(100, round(($runsDone / $milestone) * 100));
+                echo "<div class='progress-container'>";
+                echo "<div class='progress-label-container'>";
+                echo "<label for='milestone-bar-$milestone'>$milestone runs</label>";
+                if ($percentage < 100) {
+                    $needed = $milestone - $runsDone;
+                    $estimatedDate = getSaturdayFromNow($needed, $ranToday);
+                    echo "<p>Estimated: $estimatedDate</p>";
+                } else {
+                    $achieved = $milestoneAchieves[$milestone];
+                    echo "<p>Achieved: $achieved</p>";
+                }
+                echo "</div>";
+                echo "<div class='progress-wrapper'>";
+                echo "<progress id='milestone-bar-$milestone' value='$runsDone' max='$milestone' style='--progress-color: $colour;'></progress>";
+                echo "<span class='percentage'>$percentage%</span>";
+                echo "</div>"; // .progress-wrapper
+                echo "</div>"; // .progress-container
+            }
+            ?>
+        </div>
+
     </div>
     <div id="runWindow">
         <div id="runWindow-content">
