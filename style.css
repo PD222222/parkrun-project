@@ -1,3 +1,7 @@
+/* div {
+    border: red 1px solid;
+} */
+
 .styled-table thead th {
     font-style: bold;
     background-color: darkslateblue;
@@ -62,6 +66,12 @@
 .divisor {
     display: flex;
     gap: 20px;
+    align-items: flex-start;
+}
+
+.column {
+    position: sticky;
+    top:0px;
 }
 
 .individual-parks {
@@ -121,8 +131,9 @@ dl dd {
     margin-left: 2px;
 }
 
-.progress-bars {
+.milestones {
     margin-top: 10px;
+    min-width: 400px;
 }
 
 .progress-container {
@@ -176,3 +187,12 @@ progress::-moz-progress-bar {
     background-color: var(--progress-color, #4caf50);
 }
 
+/* challenges */
+.challenge-title {
+    margin-bottom: 0px;
+    font-weight: bold;
+}
+.challenge-desc {
+    margin:0px;
+    font-style: italic;
+}
