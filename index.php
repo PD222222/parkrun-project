@@ -126,7 +126,7 @@ $whoRun = 'paddi';
 $sql = "SELECT pk, date, time, park, position, pos_out_of FROM runs2 WHERE runner='" . $runners[$whoRun] . "' ORDER BY date";
 $result = $conn->query($sql);
 
-// Initialize tracking
+//initialise tracking
 $runs = [];
 $park_data = [];
 $overall = [
@@ -162,7 +162,7 @@ while ($row = $result->fetch_assoc()) {
 
     $seconds = time_to_secs($time);
 
-    // Initialize park entry if missing
+    //initialise park entry if missing
     if (!isset($park_data[$park])) {
         $park_data[$park] = [
             'time' => ['best' => null, 'worst' => null, 'bestPk' => null, 'worstPk' => null],
@@ -171,11 +171,11 @@ while ($row = $result->fetch_assoc()) {
         ];
     }
 
-    // Update overall best/worst
+    //update overall best/worst
     $overall['time'] = check_bw($overall['time']['best'], $overall['time']['worst'], $overall['time']['bestPk'], $overall['time']['worstPk'], $seconds, $pk);
     $overall['pos'] = check_bw($overall['pos']['best'], $overall['pos']['worst'], $overall['pos']['bestPk'], $overall['pos']['worstPk'], $posDecimal, $pk);
 
-    // Update park best/worst
+    //update park best/worst
     $park_data[$park]['time'] = check_bw($park_data[$park]['time']['best'], $park_data[$park]['time']['worst'], $park_data[$park]['time']['bestPk'], $park_data[$park]['time']['worstPk'], $seconds, $pk);
     $park_data[$park]['pos'] = check_bw($park_data[$park]['pos']['best'], $park_data[$park]['pos']['worst'], $park_data[$park]['pos']['bestPk'], $park_data[$park]['pos']['worstPk'], $posDecimal, $pk);
 
@@ -248,20 +248,20 @@ while ($row = $result->fetch_assoc()) {
 
 function rankByKey(array &$data, string $keyName, string $newKey, bool $descending = true): array
 {
-    // Extract values for ranking
+    // extract values for ranking
     $values = [];
     foreach ($data as $k => $row) {
         $values[$k] = $row[$keyName] ?? null;
     }
 
-    // Sort by those values (preserve original keys)
+    // sort by those values (preserve original keys)
     if ($descending) {
         arsort($values);
     } else {
         asort($values);
     }
 
-    // Assign ranks
+    // assign ranks
     $rank = 1;
     $prevValue = null;
     $adjustedRank = 1;
@@ -615,7 +615,8 @@ foreach ($park_data as $park => &$parkData) {
 
                     <tbody>
                         <?php
-                        $rangeTableMaxRunCount = 0;
+                        $rangeTableMaxRunCountOverall = 0;
+                        $rangeTableMaxRunCountParks = 0;
                         $minSecs = $overall['time']['best'];
                         $maxSecs = $overall['time']['worst'];
                         $minMins = intdiv($minSecs, 60);
@@ -631,7 +632,7 @@ foreach ($park_data as $park => &$parkData) {
                                     $overallCount++;
                                 }
                             }
-                            $rangeTableMaxRunCount = max($rangeTableMaxRunCount, $overallCount);
+                            $rangeTableMaxRunCountOverall = max($rangeTableMaxRunCountOverall, $overallCount);
                             echo "<tr>";
                             echo "<td>$rangeLabel</td>";
                             //cell should be blank if no runs
@@ -647,9 +648,9 @@ foreach ($park_data as $park => &$parkData) {
                                         $parkCount++;
                                     }
                                 }
-                                // $rangeTableMaxRunCount = max($rangeTableMaxRunCount, $parkCount); //i don't think i needed this line
+                                $rangeTableMaxRunCountParks = max($rangeTableMaxRunCountParks, $parkCount);
                                 //cell should be blank if no runs
-                                echo "<td class='range-cell'>" . ($parkCount > 0 ? $parkCount : "") . "</td>";
+                                echo "<td class='range-cell park-col'>" . ($parkCount > 0 ? $parkCount : "") . "</td>";
                             }
 
                             echo "</tr>";
@@ -1095,10 +1096,15 @@ foreach ($park_data as $park => &$parkData) {
         });
     });
 
-    const rangeTableMaxRunCount = <?= $rangeTableMaxRunCount ?>;
+    const rangeTableMaxRunCountOverall = <?= $rangeTableMaxRunCountOverall ?>;
+    const rangeTableMaxRunCountParks = <?= $rangeTableMaxRunCountParks ?>;
 
-    document.querySelectorAll('.range-cell').forEach(element => {
-        const colPart = 255 - (element.textContent / rangeTableMaxRunCount) * 255;
+    document.querySelectorAll('.range-cell.overall-col').forEach(element => {
+        var colPart = 255 - (element.textContent / rangeTableMaxRunCountOverall) * 255;
+        element.style.backgroundColor = `rgb(${colPart}, 255, ${colPart})`;
+    });
+    document.querySelectorAll('.range-cell.park-col').forEach(element => {
+        var colPart = 255 - (element.textContent / rangeTableMaxRunCountParks) * 255;
         element.style.backgroundColor = `rgb(${colPart}, 255, ${colPart})`;
     });
 
@@ -1118,11 +1124,8 @@ foreach ($park_data as $park => &$parkData) {
         document.getElementById('run-overall-pb-diff').textContent = `${runData['overall_diff_pb']} off overall PB`;
         document.getElementById('run-parkly-pb-diff').textContent = `${runData['park_diff_pb']} off PB for this park.`;
     }
-    function hideRunWindow() {
-        document.getElementById('runWindow').classList.remove('active');
-    }
 
-    // Optional: close when clicking outside the content
+    // close when clicking outside the content
     document.getElementById('runWindow').addEventListener('click', (e) => {
         if (e.target.id === 'runWindow') {
             document.getElementById('runWindow').classList.remove('active');
