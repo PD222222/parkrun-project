@@ -93,7 +93,7 @@ $result = $conn->query($sql);
 
 
 $alphabeteer = [];
-foreach (str_split("abcdefghijklmnopqrstuvwxyz") as $char) {
+foreach (str_split("abcdefghijklmnopqrstuvwy") as $char) {
     $alphabeteer[$char] = [];
 }
 // $parkrunChallenge = [];
@@ -113,7 +113,7 @@ while ($row = $result->fetch_assoc()) {
     echo "}";
     $parkColours[$name] = [$col1, $col2];
     $fullName = $row['full_name'];
-    $firstChar = substr($fullName,0,1);
+    $firstChar = substr($fullName, 0, 1);
     $alphabeteer[$firstChar][] = $fullName;
 
 }
@@ -305,743 +305,765 @@ foreach ($park_data as $park => &$parkData) {
 </head>
 
 <body>
-    <div class="divisor" id="runs">
-        <div class="big-table">
-            <table class="styled-table" id="main-table">
-                <thead>
-                    <tr>
-                        <th rowspan="2">Run #</th>
-                        <th rowspan="2">Date</th>
-                        <th rowspan="2">Park</th>
-                        <th rowspan="2">Time</th>
-                        <th colspan="3">Position</th>
-                        <th rowspan="2">PB</th>
-                        <th rowspan="2">PW</th>
-                        <!-- <th rowspan="2">Off PB</th> -->
-                    </tr>
-                    <tr>
-                        <th>Pos</th>
-                        <th>Out Of</th>
-                        <th>%</th>
-                    </tr>
-                </thead>
-                <?php
-                $prevDate = null;
+    <header>
+        <h1>My Parkrun Dashboard</h1>
+        <nav>
+            <a href="#runs">Runs</a>
+            <a href="#stats">Stats</a>
+            <a href="#achievements">Achievements</a>
+            <a href="#graphs">Graphs</a>
+        </nav>
+    </header>
+    <main>
+        <hr id="runs">
+        <h2>My Runs</h2>
+        <div class="divisor">
+            <div class="big-table">
+                <table class="styled-table" id="main-table">
+                    <thead>
+                        <tr>
+                            <th rowspan="2">Run #</th>
+                            <th rowspan="2">Date</th>
+                            <th rowspan="2">Park</th>
+                            <th rowspan="2">Time</th>
+                            <th colspan="3">Position</th>
+                            <th rowspan="2">PB</th>
+                            <th rowspan="2">PW</th>
+                            <!-- <th rowspan="2">Off PB</th> -->
+                        </tr>
+                        <tr>
+                            <th>Pos</th>
+                            <th>Out Of</th>
+                            <th>%</th>
+                        </tr>
+                    </thead>
+                    <?php
+                    $prevDate = null;
 
-                foreach ($runs as $pk => $row) {
+                    foreach ($runs as $pk => $row) {
 
-                    $park = $row['park'];
-                    $date = $row['date'];
-                    $time = $row['time'];
-                    $seconds = $row['seconds'];
-                    $pos = $row['position'];
-                    $out_of = $row['pos_out_of'];
-                    $posDecimal = $row['pos_decimal'];
-                    $ispb = $row['is_overall_running_pb'];
-                    $ispw = $row['is_overall_running_pw'];
-                    $timeRank = $row['time_rank_overall'];
-                    $timeRankParkly = $row['time_rank_parkly'];
-                    $posRank = $row['pos_rank_overall'];
-                    $runNum = $row['run_num_overall'];
-                    $runNumPark = $row['run_num_park'];
+                        $park = $row['park'];
+                        $date = $row['date'];
+                        $time = $row['time'];
+                        $seconds = $row['seconds'];
+                        $pos = $row['position'];
+                        $out_of = $row['pos_out_of'];
+                        $posDecimal = $row['pos_decimal'];
+                        $ispb = $row['is_overall_running_pb'];
+                        $ispw = $row['is_overall_running_pw'];
+                        $timeRank = $row['time_rank_overall'];
+                        $timeRankParkly = $row['time_rank_parkly'];
+                        $posRank = $row['pos_rank_overall'];
+                        $runNum = $row['run_num_overall'];
+                        $runNumPark = $row['run_num_park'];
 
-                    $diff = $seconds - $overall['time']['best'];
-                    $diffFormatted = format_to_mmss(secs_to_time($diff));
-                    $row['overall_diff_pb'] = $diffFormatted;
-                    $diff = $seconds - $park_data[$park]['time']['best'];
-                    $diffFormatted = format_to_mmss(secs_to_time($diff));
-                    $row['park_diff_pb'] = $diffFormatted;
+                        $diff = $seconds - $overall['time']['best'];
+                        $diffFormatted = format_to_mmss(secs_to_time($diff));
+                        $row['overall_diff_pb'] = $diffFormatted;
+                        $diff = $seconds - $park_data[$park]['time']['best'];
+                        $diffFormatted = format_to_mmss(secs_to_time($diff));
+                        $row['park_diff_pb'] = $diffFormatted;
 
-                    $missedOne = '';
-                    if ($prevDate != null) {
-                        if (gap_in_dates($date, $prevDate) > 7) {
-                            $missedOne = 'missed-one';
+                        $missedOne = '';
+                        if ($prevDate != null) {
+                            if (gap_in_dates($date, $prevDate) > 7) {
+                                $missedOne = 'missed-one';
+                            }
                         }
-                    }
 
-                    $onClick = json_encode($row);
-                    echo "<tr date='$date' onclick = 'showRunWindow($onClick)' class='$missedOne'>";
-                    echo "<td>$runNum</td>";
-                    echo "<td>$date</td>";
-                    echo "<td class='$park'>$park</td>";
-                    switch ($pk) {
-                        case ($overall['time']['bestPk']):
-                            $time_class = "big-green";
-                            break;
-                        case ($overall['time']['worstPk']):
-                            $time_class = "big-red";
-                            break;
-                        case ($park_data[$park]['time']['bestPk']):
-                            $time_class = "green";
-                            break;
-                        case ($park_data[$park]['time']['worstPk']):
-                            $time_class = "red";
-                            break;
-                        default:
-                            $time_class = "";
-                    }
-                    switch ($pk) {
-                        case ($overall['pos']['bestPk']):
-                            $pos_class = "big-green";
-                            break;
-                        case ($overall['pos']['worstPk']):
-                            $pos_class = "big-red";
-                            break;
-                        case ($park_data[$park]['pos']['bestPk']):
-                            $pos_class = "green";
-                            break;
-                        case ($park_data[$park]['pos']['worstPk']):
-                            $pos_class = "red";
-                            break;
-                        default:
-                            $pos_class = "";
-                    }
+                        $onClick = json_encode($row);
+                        echo "<tr date='$date' onclick = 'showRunWindow($onClick)' class='$missedOne'>";
+                        echo "<td>$runNum</td>";
+                        echo "<td>$date</td>";
+                        echo "<td class='$park'>$park</td>";
+                        switch ($pk) {
+                            case ($overall['time']['bestPk']):
+                                $time_class = "big-green";
+                                break;
+                            case ($overall['time']['worstPk']):
+                                $time_class = "big-red";
+                                break;
+                            case ($park_data[$park]['time']['bestPk']):
+                                $time_class = "green";
+                                break;
+                            case ($park_data[$park]['time']['worstPk']):
+                                $time_class = "red";
+                                break;
+                            default:
+                                $time_class = "";
+                        }
+                        switch ($pk) {
+                            case ($overall['pos']['bestPk']):
+                                $pos_class = "big-green";
+                                break;
+                            case ($overall['pos']['worstPk']):
+                                $pos_class = "big-red";
+                                break;
+                            case ($park_data[$park]['pos']['bestPk']):
+                                $pos_class = "green";
+                                break;
+                            case ($park_data[$park]['pos']['worstPk']):
+                                $pos_class = "red";
+                                break;
+                            default:
+                                $pos_class = "";
+                        }
 
-                    echo "<td class='$time_class'>" . format_to_mmss($time) . "</td>";
-                    echo "<td>$pos</td>";
-                    echo "<td>$out_of</td>";
-                    echo "<td class='$pos_class'>" . pos_to_percent($posDecimal) . "</td>";
-                    echo "<td class='" . ($ispb ? 'green' : 'red') . " mid-cell'>" . ($ispb ? '✔' : '✖') . "</td>";
-                    echo "<td class='" . ($ispw ? 'green' : 'red') . " mid-cell'>" . ($ispw ? '✔' : '✖') . "</td>";
+                        echo "<td class='$time_class'>" . format_to_mmss($time) . "</td>";
+                        echo "<td>$pos</td>";
+                        echo "<td>$out_of</td>";
+                        echo "<td class='$pos_class'>" . pos_to_percent($posDecimal) . "</td>";
+                        echo "<td class='" . ($ispb ? 'green' : 'red') . " mid-cell'>" . ($ispb ? '✔' : '✖') . "</td>";
+                        echo "<td class='" . ($ispw ? 'green' : 'red') . " mid-cell'>" . ($ispw ? '✔' : '✖') . "</td>";
 
-                    // echo "<td>$diffFormatted</td>";
-                    // echo "<td>$timeRank</td>";
-                    // echo "<td>$timeRankParkly</td>";
-                    // echo "<td>$runNumPark</td>";
-                    // echo "<td>$posRank</td>";
-                    echo "</tr>";
-                    $prevDate = $date;
-                }
-                ?>
-            </table>
+                        // echo "<td>$diffFormatted</td>";
+                        // echo "<td>$timeRank</td>";
+                        // echo "<td>$timeRankParkly</td>";
+                        // echo "<td>$runNumPark</td>";
+                        // echo "<td>$posRank</td>";
+                        echo "</tr>";
+                        $prevDate = $date;
+                    }
+                    ?>
+                </table>
+            </div>
+            <div class="mini-tables column">
+                <div class="overall-table">
+                    <table class="styled-table">
+                        <thead>
+                            <tr>
+                                <td class="Overall">Overall</td>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php $date = $runs[$overall['time']['bestPk']]['date']; ?>
+                            <tr date='<?= $date ?>' class="date-highlighter">
+                                <th scope="row">Best Time</th>
+                                <td><?= format_to_mmss(secs_to_time($overall['time']['best'])) ?></td>
+                                <td><?= $date ?></td>
+                                <?php $park = $runs[$overall['time']['bestPk']]['park'];
+                                echo "<td class='$park'>$park</td>" ?>
+                            </tr>
+
+                            <?php $date = $runs[$overall['pos']['bestPk']]['date']; ?>
+                            <tr date='<?= $date ?>' class="date-highlighter">
+                                <th scope="row">Best Position</th>
+                                <td><?= pos_to_percent($overall['pos']['best']) ?></td>
+                                <td><?= $date ?></td>
+                                <?php $park = $runs[$overall['pos']['bestPk']]['park'];
+                                echo "<td class='$park'>$park</td>" ?>
+                            </tr>
+
+                            <?php $date = $runs[$overall['time']['worstPk']]['date']; ?>
+                            <tr date='<?= $date ?>' class="date-highlighter">
+                                <th scope="row">Worst Time</th>
+                                <td><?= format_to_mmss(secs_to_time($overall['time']['worst'])) ?></td>
+                                <td><?= $date ?></td>
+                                <?php $park = $runs[$overall['time']['worstPk']]['park'];
+                                echo "<td class='$park'>$park</td>" ?>
+                            </tr>
+
+                            <?php $date = $runs[$overall['pos']['worstPk']]['date']; ?>
+                            <tr date='<?= $date ?>' class="date-highlighter">
+                                <th scope="row">Worst Position</th>
+                                <td><?= pos_to_percent($overall['pos']['worst']) ?></td>
+                                <td><?= $date ?></td>
+                                <?php $park = $runs[$overall['pos']['worstPk']]['park'];
+                                echo "<td class='$park'>$park</td>" ?>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <br>
+                <div class="individual-parks">
+                    <?php
+                    foreach ($park_data as $park => $row) {
+                        ?>
+                        <table class="styled-table">
+                            <thead>
+                                <tr>
+                                    <?php echo "<td class='$park'>$park</td>"; ?>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php $date = $row['runs'][$row['time']['bestPk']]['date']; ?>
+                                <tr date='<?= $date ?>' class="date-highlighter">
+                                    <th scope="row">Best Time</th>
+                                    <td><?= format_to_mmss(secs_to_time($row['time']['best'])) ?></td>
+                                    <td><?= $date ?></td>
+                                </tr>
+
+                                <?php $date = $row['runs'][$row['pos']['bestPk']]['date']; ?>
+                                <tr date='<?= $date ?>' class="date-highlighter">
+                                    <th scope="row">Best Position</th>
+                                    <td><?= pos_to_percent($row['pos']['best']) ?></td>
+                                    <td><?= $date ?></td>
+                                </tr>
+
+                                <?php $date = $row['runs'][$row['time']['worstPk']]['date']; ?>
+                                <tr date='<?= $date ?>' class="date-highlighter">
+                                    <th scope="row">Worst Time</th>
+                                    <td><?= format_to_mmss(secs_to_time($row['time']['worst'])) ?></td>
+                                    <td><?= $date ?></td>
+                                </tr>
+
+                                <?php $date = $row['runs'][$row['pos']['worstPk']]['date']; ?>
+                                <tr date='<?= $date ?>' class="date-highlighter">
+                                    <th scope="row">Worst Position</th>
+                                    <td><?= pos_to_percent($row['pos']['worst']) ?></td>
+                                    <td><?= $date ?></td>
+                                </tr>
+                            </tbody>
+
+                        </table>
+                        <?php
+                    }
+                    ?>
+                </div>
+
+            </div>
+
         </div>
-        <div class="mini-tables column">
-            <div class="overall-table">
+        <hr id="stats">
+        <h2>Assorted Stats</h2>
+        <div class="divisor">
+            <div class="stats-1 column">
                 <table class="styled-table">
                     <thead>
                         <tr>
-                            <td class="Overall">Overall</td>
+                            <th scope="col">Park</th>
+                            <th scope="col">First Run</th>
+                            <th scope="col">Last Run</th>
+                            <th scope="col">Total Runs</th>
+                            <th scope="col">Avg. Time</th>
+                            <th scope="col">Avg. People</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <?php $date = $runs[$overall['time']['bestPk']]['date']; ?>
-                        <tr date='<?= $date ?>' class="date-highlighter">
-                            <th scope="row">Best Time</th>
-                            <td><?= format_to_mmss(secs_to_time($overall['time']['best'])) ?></td>
-                            <td><?= $date ?></td>
-                            <?php $park = $runs[$overall['time']['bestPk']]['park'];
-                            echo "<td class='$park'>$park</td>" ?>
-                        </tr>
+                        <tr class="overall-row">
+                            <td class="Overall">Overall</td>
+                            <?php
+                            echo "<td>" . reset($runs)['date'] . "</td>";
+                            echo "<td>" . end($runs)['date'] . "</td>";
+                            echo "<td>" . sizeof($runs) . "</td>";
 
-                        <?php $date = $runs[$overall['pos']['bestPk']]['date']; ?>
-                        <tr date='<?= $date ?>' class="date-highlighter">
-                            <th scope="row">Best Position</th>
-                            <td><?= pos_to_percent($overall['pos']['best']) ?></td>
-                            <td><?= $date ?></td>
-                            <?php $park = $runs[$overall['pos']['bestPk']]['park'];
-                            echo "<td class='$park'>$park</td>" ?>
-                        </tr>
 
-                        <?php $date = $runs[$overall['time']['worstPk']]['date']; ?>
-                        <tr date='<?= $date ?>' class="date-highlighter">
-                            <th scope="row">Worst Time</th>
-                            <td><?= format_to_mmss(secs_to_time($overall['time']['worst'])) ?></td>
-                            <td><?= $date ?></td>
-                            <?php $park = $runs[$overall['time']['worstPk']]['park'];
-                            echo "<td class='$park'>$park</td>" ?>
-                        </tr>
+                            echo "<td>" . format_to_mmss(secs_to_time(avg_of_col($runs, 'seconds'))) . "</td>";
 
-                        <?php $date = $runs[$overall['pos']['worstPk']]['date']; ?>
-                        <tr date='<?= $date ?>' class="date-highlighter">
-                            <th scope="row">Worst Position</th>
-                            <td><?= pos_to_percent($overall['pos']['worst']) ?></td>
-                            <td><?= $date ?></td>
-                            <?php $park = $runs[$overall['pos']['worstPk']]['park'];
-                            echo "<td class='$park'>$park</td>" ?>
+                            echo "<td>" . number_format(avg_of_col($runs, 'pos_out_of'), 2) . "</td>"; ?>
+                        </tr>
+                        <?php
+                        foreach ($park_data as $park => $row) {
+                            $ParkRuns = $row['runs'];
+                            echo "<tr>";
+                            echo "<td class='$park'>$park</td>";
+                            echo "<td>" . reset($ParkRuns)['date'] . "</td>";
+                            echo "<td>" . end($ParkRuns)['date'] . "</td>";
+                            echo "<td>" . count($ParkRuns) . "</td>";
+
+
+                            echo "<td>" . format_to_mmss(secs_to_time(avg_of_col($ParkRuns, 'seconds'))) . "</td>";
+
+                            echo "<td>" . number_format(avg_of_col($ParkRuns, 'pos_out_of'), 2) . "</td>";
+
+                            echo "</tr>";
+                        }
+                        ?>
+                    </tbody>
+                </table>
+                <br>
+                <table class="styled-table" id="streak-table">
+                    <thead>
+                        <tr>
+                            <th>Streak</th>
+                            <th>Length</th>
+                            <th>Started</th>
+                            <th>Ended</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Longest</td>
+                            <?php
+                            foreach ($longestStreak as $s) {
+                                echo "<td>$s</td>";
+                            }
+                            ?>
+                        </tr>
+                        <tr>
+                            <td>Current</td>
+                            <?php
+                            foreach ($streak as $s) {
+                                echo "<td>$s</td>";
+                            }
+                            ?>
                         </tr>
                     </tbody>
                 </table>
             </div>
-            <br>
-            <div class="individual-parks">
+            <div class="stats-2">
+                <table class="styled-table" id="range-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Range</th>
+                            <th class="Overall" scope="col">Overall</th>
+                            <?php foreach ($park_data as $park => $row) {
+                                echo "<th class='$park'>$park</th>";
+                            } ?>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <?php
+                        $rangeTableMaxRunCount = 0;
+                        $minSecs = $overall['time']['best'];
+                        $maxSecs = $overall['time']['worst'];
+                        $minMins = intdiv($minSecs, 60);
+                        $maxMins = intdiv($maxSecs, 60);
+                        for ($m = $minMins; $m <= $maxMins; $m++) {
+                            $rangeLabel = sprintf("%02d &le; t < %02d", $m, $m + 1);
+
+                            // Count overall
+                            $overallCount = 0;
+                            foreach ($runs as $run) {
+                                $runMins = intdiv($run['seconds'], 60);
+                                if ($runMins === $m) {
+                                    $overallCount++;
+                                }
+                            }
+                            $rangeTableMaxRunCount = max($rangeTableMaxRunCount, $overallCount);
+                            echo "<tr>";
+                            echo "<td>$rangeLabel</td>";
+                            //cell should be blank if no runs
+                            echo "<td class='overall-col range-cell'>" . ($overallCount > 0 ? $overallCount : "") . "</td>";
+
+                            // Per park
+                            foreach ($park_data as $park => $row) {
+                                $parkCount = 0;
+                                //iterate over every run, per park
+                                foreach ($row['runs'] as $run) {
+                                    $runMins = intdiv($run['seconds'], 60);
+                                    if ($runMins === $m) {
+                                        $parkCount++;
+                                    }
+                                }
+                                // $rangeTableMaxRunCount = max($rangeTableMaxRunCount, $parkCount); //i don't think i needed this line
+                                //cell should be blank if no runs
+                                echo "<td class='range-cell'>" . ($parkCount > 0 ? $parkCount : "") . "</td>";
+                            }
+
+                            echo "</tr>";
+                        }
+                        ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <hr id="achievements">
+        <h2>My Achievements</h2>
+        <div class="divisor">
+            <div class="challenges">
+                <p class="challenge-title" style="margin-top:0px;">Stopwatch bingo</p>
+                <p class="challenge-desc">Get all of the seconds from 00 to 59 in your parkrun finish time</p>
                 <?php
-                foreach ($park_data as $park => $row) {
-                    ?>
-                    <table class="styled-table">
-                        <thead>
-                            <tr>
-                                <?php echo "<td class='$park'>$park</td>"; ?>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php $date = $row['runs'][$row['time']['bestPk']]['date']; ?>
-                            <tr date='<?= $date ?>' class="date-highlighter">
-                                <th scope="row">Best Time</th>
-                                <td><?= format_to_mmss(secs_to_time($row['time']['best'])) ?></td>
-                                <td><?= $date ?></td>
-                            </tr>
+                $barCompleted = count(array_filter($stopwatchBingo, function ($x) {
+                    return count($x) > 0;
+                }));
+                $barMax = 60;
+                $barPercent = round(($barCompleted / $barMax) * 100);
+                ?>
+                <div class="progress-wrapper">
+                    <progress value="<?= $barCompleted ?>" max="<?= $barMax ?>"></progress>
+                    <span class="percentage"><?= $barPercent ?>%</span>
+                </div>
 
-                            <?php $date = $row['runs'][$row['pos']['bestPk']]['date']; ?>
-                            <tr date='<?= $date ?>' class="date-highlighter">
-                                <th scope="row">Best Position</th>
-                                <td><?= pos_to_percent($row['pos']['best']) ?></td>
-                                <td><?= $date ?></td>
-                            </tr>
+                <p class="challenge-title">Position bingo</p>
+                <p class="challenge-desc">Get all finish positions from 00-99</p>
+                <?php
+                $barCompleted = count(array_filter($positionBingo, function ($x) {
+                    return count($x) > 0;
+                }));
+                $barMax = 100;
+                $barPercent = round(($barCompleted / $barMax) * 100);
+                ?>
+                <div class="progress-wrapper">
+                    <progress value="<?= $barCompleted ?>" max="<?= $barMax ?>"></progress>
+                    <span class="percentage"><?= $barPercent ?>%</span>
+                </div>
 
-                            <?php $date = $row['runs'][$row['time']['worstPk']]['date']; ?>
-                            <tr date='<?= $date ?>' class="date-highlighter">
-                                <th scope="row">Worst Time</th>
-                                <td><?= format_to_mmss(secs_to_time($row['time']['worst'])) ?></td>
-                                <td><?= $date ?></td>
-                            </tr>
+                <p class="challenge-title">Single-ton</p>
+                <p class="challenge-desc">Attend 100 parkruns at the same location</p>
+                <?php
+                $barCompleted = max(
+                    array_map('count', array_column($park_data, 'runs'))
+                );
+                $barMax = 100;
+                $barPercent = min(100, round(($barCompleted / $barMax) * 100));
+                ?>
+                <div class="progress-wrapper">
+                    <progress value="<?= $barCompleted ?>" max="<?= $barMax ?>"></progress>
+                    <span class="percentage"><?= $barPercent ?>%</span>
+                </div>
 
-                            <?php $date = $row['runs'][$row['pos']['worstPk']]['date']; ?>
-                            <tr date='<?= $date ?>' class="date-highlighter">
-                                <th scope="row">Worst Position</th>
-                                <td><?= pos_to_percent($row['pos']['worst']) ?></td>
-                                <td><?= $date ?></td>
-                            </tr>
-                        </tbody>
+                <!-- <p class="challenge-title">Daily</p>
+            <p class="challenge-desc">Attend a parkrun on every day of the week</p> -->
+                <p class="challenge-title">Tourist</p>
+                <p class="challenge-desc">Attend 20 different parkrun locations</p>
+                <?php
+                $barCompleted = count($park_data);
+                $barMax = 20;
+                $barPercent = round(($barCompleted / $barMax) * 100);
+                ?>
+                <div class="progress-wrapper">
+                    <progress value="<?= $barCompleted ?>" max="<?= $barMax ?>"></progress>
+                    <span class="percentage"><?= $barPercent ?>%</span>
+                </div>
+                <p class="challenge-title">Date bingo</p>
+                <p class="challenge-desc">Attend a parkrun on every day of the year</p>
+                <?php
+                $barCompleted = count($dateBingo);
+                $barMax = 366;
+                $barPercent = round(($barCompleted / $barMax) * 100);
+                ?>
+                <div class="progress-wrapper">
+                    <progress value="<?= $barCompleted ?>" max="<?= $barMax ?>"></progress>
+                    <span class="percentage"><?= $barPercent ?>%</span>
+                </div>
+                <p class="challenge-title">Alphabeteer</p>
+                <p class="challenge-desc">Attend a parkrun starting with every letter of the alphabet</p>
+                <?php
+                $barCompleted = count(array_filter($alphabeteer, function ($x) {
+                    return count($x) > 0;
+                }));
+                $barMax = 26;
+                $barPercent = round(($barCompleted / $barMax) * 100);
+                ?>
+                <div class="progress-wrapper">
+                    <progress value="<?= $barCompleted ?>" max="<?= $barMax ?>"></progress>
+                    <span class="percentage"><?= $barPercent ?>%</span>
+                </div>
+                <!-- <p class="challenge-title">Parkrun</p>
+            <p class="challenge-desc">Attend a parkrun starting with every letter of the word parkrun</p> -->
+                <!-- <p class="challenge-title"></p>
+            <p class="challenge-desc"></p> -->
 
-                    </table>
-                    <?php
+            </div>
+            <div class="milestones column">
+                <?php
+                function getSaturdayFromNow($n, $ranToday)
+                {
+                    $date = new DateTime();
+                    if ($ranToday) {
+                        $n += 1;
+                    }
+
+                    // Find the next Saturday (or today if today is Saturday)
+                    if ($date->format('w') != 6) {
+                        $date->modify('next Saturday');
+                    }
+
+                    // If n is 0, return this Saturday
+                    if ($n === 0) {
+                        return $date->format('Y-m-d');
+                    }
+
+                    // Otherwise, add (n - 1) more weeks
+                    $date->modify('+' . ($n - 1) . ' weeks');
+
+                    return $date->format('d/m/Y');
+                }
+
+                $runsDone = count($runs);
+
+                $ranToday = false;
+                if ($latestRunDate->format('Y-m-d') === (new DateTime)->format('Y-m-d')) {
+                    $ranToday = true;
+                }
+
+                foreach ($milestones as $milestone) {
+                    $colour = $milestoneColours[$milestone] ?? '#4caf50'; // fallback color
+                    $percentage = min(100, round(($runsDone / $milestone) * 100));
+                    echo "<div class='progress-container'>";
+                    echo "<div class='progress-label-container'>";
+                    echo "<label for='milestone-bar-$milestone'>$milestone runs</label>";
+                    if ($percentage < 100) {
+                        $needed = $milestone - $runsDone;
+                        $estimatedDate = getSaturdayFromNow($needed, $ranToday);
+                        echo "<p>Estimated: $estimatedDate</p>";
+                    } else {
+                        $achieved = $milestoneAchieves[$milestone];
+                        echo "<p>Achieved: $achieved</p>";
+                    }
+                    echo "</div>";
+                    echo "<div class='progress-wrapper'>";
+                    echo "<progress id='milestone-bar-$milestone' value='$runsDone' max='$milestone' style='--progress-color: $colour;'></progress>";
+                    echo "<span class='percentage'>$percentage%</span>";
+                    echo "</div>"; // .progress-wrapper
+                    echo "</div>"; // .progress-container
                 }
                 ?>
             </div>
 
         </div>
-        <div class="park-stats column">
+        <div id="runWindow">
+            <div id="runWindow-content">
+                <h1 id="run-title"></h1>
+                <dl>
+                    <dt>Time</dt>
+                    <dd id="run-time"></dd>
+                    <dt>Position</dt>
+                    <dd id="run-position"></dd>
+                </dl>
+                <h2 id="run-park"></h2>
+                <p id="run-parkly-num"></p>
+                <p id="run-parkly-time-rank"></p>
+                <p id="run-parkly-pos-rank"></p>
+                <p id="run-parkly-pb-diff"></p>
+                <h2>Overall</h2>
+                <p id="run-overall-num"></p>
+                <p id="run-overall-time-rank"></p>
+                <p id="run-overall-pos-rank"></p>
+                <p id="run-overall-pb-diff"></p>
+            </div>
+        </div>
+        <hr id="graphs">
+        <h2>Graphs</h2>
+        <div>
+            <script>
+                function secondsToHMS(seconds) {
+                    const h = Math.floor(seconds / 3600);
+                    const m = Math.floor((seconds % 3600) / 60);
+                    return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
+                }
 
-            <table class="styled-table">
-                <thead>
-                    <tr>
-                        <th scope="col">Park</th>
-                        <th scope="col">First Run</th>
-                        <th scope="col">Last Run</th>
-                        <th scope="col">Total Runs</th>
-                        <th scope="col">Avg. Time</th>
-                        <th scope="col">Avg. People</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr class="overall-row">
-                        <td class="Overall">Overall</td>
-                        <?php
-                        echo "<td>" . reset($runs)['date'] . "</td>";
-                        echo "<td>" . end($runs)['date'] . "</td>";
-                        echo "<td>" . sizeof($runs) . "</td>";
+                function calculateCumulativeAverage(arr) {
+                    const result = [];
+                    let sum = 0;
 
-
-                        echo "<td>" . format_to_mmss(secs_to_time(avg_of_col($runs, 'seconds'))) . "</td>";
-
-                        echo "<td>" . number_format(avg_of_col($runs, 'pos_out_of'), 2) . "</td>"; ?>
-                    </tr>
-                    <?php
-                    foreach ($park_data as $park => $row) {
-                        $ParkRuns = $row['runs'];
-                        echo "<tr>";
-                        echo "<td class='$park'>$park</td>";
-                        echo "<td>" . reset($ParkRuns)['date'] . "</td>";
-                        echo "<td>" . end($ParkRuns)['date'] . "</td>";
-                        echo "<td>" . count($ParkRuns) . "</td>";
-
-
-                        echo "<td>" . format_to_mmss(secs_to_time(avg_of_col($ParkRuns, 'seconds'))) . "</td>";
-
-                        echo "<td>" . number_format(avg_of_col($ParkRuns, 'pos_out_of'), 2) . "</td>";
-
-                        echo "</tr>";
+                    for (let i = 0; i < arr.length; i++) {
+                        sum += arr[i];
+                        result.push(sum / (i + 1));
                     }
-                    ?>
-                </tbody>
-            </table>
-            <br>
-            <table class="styled-table" id="range-table">
-                <thead>
-                    <tr>
-                        <th scope="col">Range</th>
-                        <th class="Overall" scope="col">Overall</th>
-                        <?php foreach ($park_data as $park => $row) {
-                            echo "<th class='$park'>$park</th>";
-                        } ?>
-                    </tr>
-                </thead>
 
-                <tbody>
-                    <?php
-                    $rangeTableMaxRunCount = 0;
-                    $minSecs = $overall['time']['best'];
-                    $maxSecs = $overall['time']['worst'];
-                    $minMins = intdiv($minSecs, 60);
-                    $maxMins = intdiv($maxSecs, 60);
-                    for ($m = $minMins; $m <= $maxMins; $m++) {
-                        $rangeLabel = sprintf("%02d &le; t < %02d", $m, $m + 1);
+                    return result;
+                }
+                function calculateCumulativeMin(arr) {
+                    const result = [];
+                    let min = 7200;
 
-                        // Count overall
-                        $overallCount = 0;
-                        foreach ($runs as $run) {
-                            $runMins = intdiv($run['seconds'], 60);
-                            if ($runMins === $m) {
-                                $overallCount++;
-                            }
+                    for (let i = 0; i < arr.length; i++) {
+                        if (arr[i] < min) {
+                            min = arr[i];
                         }
-                        $rangeTableMaxRunCount = max($rangeTableMaxRunCount, $overallCount);
-                        echo "<tr>";
-                        echo "<td>$rangeLabel</td>";
-                        echo "<td class='overall-col range-cell'>" . ($overallCount > 0 ? $overallCount : "") . "</td>";
+                        result.push(min);
+                    }
 
-                        // Per park
-                        foreach ($park_data as $park => $row) {
-                            $parkCount = 0;
-                            foreach ($row['runs'] as $run) {
-                                $runMins = intdiv($run['seconds'], 60);
-                                if ($runMins === $m) {
-                                    $parkCount++;
+                    return result;
+                }
+
+                function secondsToMMSS(seconds) {
+                    const m = Math.floor(seconds / 60);
+                    const s = Math.floor(seconds % 60);
+                    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+                }
+            </script>
+            <?php
+            $graphedParks = ["All"];
+            foreach ($park_data as $park => $parkData2) {
+                if (count($parkData2['runs']) > 2) {
+                    $graphedParks[] = $park;
+                }
+            }
+
+            foreach ($graphedParks as $graphingPark):
+
+                $runs2 = [];
+                foreach ($runs as $run) {
+                    if ($graphingPark == 'All' || $run['park'] == $graphingPark) {
+                        $runs2[] = $run;
+                    }
+                }
+
+                $plotData = [];
+                foreach ($runs2 as $run) {
+
+                    $plotData['x'][] = DateTime::createFromFormat('d/m/Y', $run['date'])->format('Y-m-d');
+                    $plotData['y'][] = $run['seconds'];
+                    $plotData['type'] = 'scatter';
+                    $plotData['mode'] = 'lines+markers';
+                    $plotData['name'] = 'Run Time';
+                }
+                $plotData = [$plotData]; // wrap as array of traces
+                $jsonPlotData = json_encode($plotData);
+
+                $backgrounds = [];
+                $currentPark = null;
+                $startDate = null;
+                $prevDate = null;
+
+                // Make sure runs are sorted by date
+                // usort($runs2, fn($a, $b) => strtotime($a['date']) <=> strtotime($b['date']));
+            
+                foreach ($runs2 as $index => $run) {
+                    if ($run['park'] !== $currentPark || gap_in_dates($prevDate, $run['date']) > 7) {
+                        // Save previous range
+                        if ($currentPark !== null && $startDate !== null) {
+                            $x0 = DateTime::createFromFormat('d/m/Y', $startDate);
+                            $x1 = DateTime::createFromFormat('d/m/Y', $prevDate);
+
+                            $backgrounds[] = [
+                                'park' => $currentPark,
+                                'x0' => $x0->modify('-3 days -12 hours')->format('Y-m-d'),
+                                'x1' => $x1->modify('+3 days +12 hours')->format('Y-m-d')
+                            ];
+                        }
+
+                        // Start new range
+                        $currentPark = $run['park'];
+                        $startDate = $run['date'];
+                    }
+
+                    $prevDate = $run['date'];
+                }
+
+
+                // Add the last range using the actual last run's date
+                $lastDate = $runs2[array_key_last($runs2)]['date'];
+                if ($currentPark !== null && $startDate !== null) {
+                    $x0 = DateTime::createFromFormat('d/m/Y', $startDate);
+                    $x1 = DateTime::createFromFormat('d/m/Y', $lastDate);
+
+                    $backgrounds[] = [
+                        'park' => $currentPark,
+                        'x0' => $x0->modify('-3 days -12 hours')->format('Y-m-d'),
+                        'x1' => $x1->modify('+3 days +12 hours')->format('Y-m-d')
+                    ];
+                }
+                // print_r($backgrounds);
+                // print_r(array_column($runs2, 'date'));
+            
+                foreach ($backgrounds as &$bg) {
+                    $bg['color'] = $parkColours[$bg['park']][0] ?? 'rgba(255, 255, 0, 1)';
+                }
+
+                $jsonBackgrounds = json_encode($backgrounds);
+
+                ?>
+
+                <div id="graph<?= $graphingPark ?>" style="width: 100%; height: 600px;"></div>
+
+                <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+                <script>
+                    var plotData = <?php echo $jsonPlotData; ?>;
+                    plotData.forEach(trace => {
+                        if (trace.name === 'Run Time') {
+                            trace.line = trace.line || {};
+                            trace.line.color = 'black'; // Change to your desired color here
+                            trace.line.width = 2;       // Optional: make it thicker
+                        }
+                        trace.text = trace.y.map(secondsToMMSS); // Format y-values to MM:SS
+                        trace.hovertemplate = 'Date: %{x}<br>Time: %{text}<extra></extra>';
+                    });
+
+                    var plotWithAverage = [...plotData];
+                    var allY = [];
+                    plotData.forEach(trace => {
+                        allY = allY.concat(trace.y);
+                    });
+                    var overallAvg = allY.reduce((a, b) => a + b, 0) / allY.length;
+
+                    plotData.forEach(trace => {
+                        var avgY = calculateCumulativeAverage(trace.y);
+                        plotWithAverage.push({
+                            x: trace.x,
+                            y: avgY,
+                            type: 'scatter',
+                            mode: 'lines',
+                            name: `Cumulative Avg.`,
+                            line: {
+                                dash: 'dot',
+                                width: 2,
+                                color: 'rgba(100, 100, 100, 0.8)'
+                            },
+                            showlegend: true,
+                            hoverinfo: 'skip'  // 👈 disables hover on this trace
+                        });
+                    });
+
+                    var timeTicks = [
+                        720, 780, 840, 900, 960, 1020, 1080, 1140, 1200, 1260, 1320, 1380,
+                        1440, 1500, 1560, 1620, 1680, 1740, 1800, 1860, 1920, 1980, 2040, 2100,
+                        2160, 2220, 2280, 2340, 2400, 2460, 2520, 2580, 2640, 2700, 2760, 2820,
+                        2880, 2940, 3000, 3060, 3120, 3180, 3240, 3300, 3360, 3420, 3480, 3540
+                    ];
+
+                    var backgrounds = <?php echo $jsonBackgrounds; ?>;
+
+                    // Generate shape backgrounds
+                    var parkShapes = backgrounds.map(bg => ({
+                        type: 'rect',
+                        xref: 'x',
+                        yref: 'paper',
+                        x0: bg.x0,
+                        x1: bg.x1,
+                        y0: 0,
+                        y1: 1,
+                        fillcolor: bg.color,
+                        opacity: 0.3,
+                        line: {
+                            width: 0,
+                        },
+                        layer: 'below'
+                    }));
+
+                    var layout = {
+                        title: '<?= $graphingPark ?>: Time per Run Over Time',
+                        xaxis: { title: 'Date', type: 'date' },
+                        yaxis: {
+                            title: 'Time (mm:ss)',
+                            tickmode: 'array',
+                            tickvals: timeTicks,
+                            ticktext: timeTicks.map(secondsToMMSS)
+                        },
+                        shapes: [
+                            // Background park areas
+                            ...parkShapes,
+                            // Red average line
+                            {
+                                type: 'line',
+                                xref: 'paper',
+                                x0: 0,
+                                x1: 1,
+                                y0: overallAvg,
+                                y1: overallAvg,
+                                line: {
+                                    color: 'red',
+                                    width: 2,
+                                    dash: 'dot'
                                 }
                             }
-                            $rangeTableMaxRunCount = max($rangeTableMaxRunCount, $parkCount);
-                            echo "<td class='range-cell'>" . ($parkCount > 0 ? $parkCount : "") . "</td>";
-                        }
-
-                        echo "</tr>";
-                    }
-                    ?>
-                </tbody>
-            </table>
-            <br>
-            <table class="styled-table" id="streak-table">
-                <thead>
-                    <tr>
-                        <th>Streak</th>
-                        <th>Length</th>
-                        <th>Started</th>
-                        <th>Ended</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>Longest</td>
-                        <?php
-                        foreach ($longestStreak as $s) {
-                            echo "<td>$s</td>";
-                        }
-                        ?>
-                    </tr>
-                    <tr>
-                        <td>Current</td>
-                        <?php
-                        foreach ($streak as $s) {
-                            echo "<td>$s</td>";
-                        }
-                        ?>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-    <hr>
-    <div class="divisor" id="achievements">
-        <div class="challenges">
-            <p class="challenge-title">Stopwatch bingo</p>
-            <p class="challenge-desc">Get all of the seconds from 00 to 59 in your parkrun finish time</p>
-            <?php
-            $barCompleted = count(array_filter($stopwatchBingo, function ($x) {
-                return count($x) > 0;
-            }));
-            $barMax = 60;
-            $barPercent = round(($barCompleted / $barMax) * 100);
-            ?>
-            <div class="progress-wrapper">
-                <progress value="<?= $barCompleted ?>" max="<?= $barMax ?>"></progress>
-                <span class="percentage"><?= $barPercent ?>%</span>
-            </div>
-
-            <p class="challenge-title">Position bingo</p>
-            <p class="challenge-desc">Get all finish positions from 00-99</p>
-            <?php
-            $barCompleted = count(array_filter($positionBingo, function ($x) {
-                return count($x) > 0;
-            }));
-            $barMax = 100;
-            $barPercent = round(($barCompleted / $barMax) * 100);
-            ?>
-            <div class="progress-wrapper">
-                <progress value="<?= $barCompleted ?>" max="<?= $barMax ?>"></progress>
-                <span class="percentage"><?= $barPercent ?>%</span>
-            </div>
-
-            <p class="challenge-title">Single-ton</p>
-            <p class="challenge-desc">Attend 100 parkruns at the same location</p>
-            <?php
-            $barCompleted = max(
-                array_map('count', array_column($park_data, 'runs'))
-            );
-            $barMax = 100;
-            $barPercent = min(100, round(($barCompleted / $barMax) * 100));
-            ?>
-            <div class="progress-wrapper">
-                <progress value="<?= $barCompleted ?>" max="<?= $barMax ?>"></progress>
-                <span class="percentage"><?= $barPercent ?>%</span>
-            </div>
-
-            <!-- <p class="challenge-title">Daily</p>
-            <p class="challenge-desc">Attend a parkrun on every day of the week</p> -->
-            <p class="challenge-title">Tourist</p>
-            <p class="challenge-desc">Attend 20 different parkrun locations</p>
-            <?php
-            $barCompleted = count($park_data);
-            $barMax = 20;
-            $barPercent = round(($barCompleted / $barMax) * 100);
-            ?>
-            <div class="progress-wrapper">
-                <progress value="<?= $barCompleted ?>" max="<?= $barMax ?>"></progress>
-                <span class="percentage"><?= $barPercent ?>%</span>
-            </div>
-            <p class="challenge-title">Date bingo</p>
-            <p class="challenge-desc">Attend a parkrun on every day of the year</p>
-            <?php
-            $barCompleted = count($dateBingo);
-            $barMax = 366;
-            $barPercent = round(($barCompleted / $barMax) * 100);
-            ?>
-            <div class="progress-wrapper">
-                <progress value="<?= $barCompleted ?>" max="<?= $barMax ?>"></progress>
-                <span class="percentage"><?= $barPercent ?>%</span>
-            </div>
-            <p class="challenge-title">Alphabeteer</p>
-            <p class="challenge-desc">Attend a parkrun starting with every letter of the alphabet</p>
-            <?php
-            $barCompleted = count(array_filter($alphabeteer, function ($x) {
-                return count($x) > 0;
-            }));
-            $barMax = 26;
-            $barPercent = round(($barCompleted / $barMax) * 100);
-            ?>
-            <div class="progress-wrapper">
-                <progress value="<?= $barCompleted ?>" max="<?= $barMax ?>"></progress>
-                <span class="percentage"><?= $barPercent ?>%</span>
-            </div>
-            <p class="challenge-title">Parkrun</p>
-            <p class="challenge-desc">Attend a parkrun starting with every letter of the word parkrun</p>
-            <!-- <p class="challenge-title"></p>
-            <p class="challenge-desc"></p> -->
-
-        </div>
-        <div class="milestones column">
-            <?php
-            function getSaturdayFromNow($n, $ranToday)
-            {
-                $date = new DateTime();
-                if ($ranToday) {
-                    $n += 1;
-                }
-
-                // Find the next Saturday (or today if today is Saturday)
-                if ($date->format('w') != 6) {
-                    $date->modify('next Saturday');
-                }
-
-                // If n is 0, return this Saturday
-                if ($n === 0) {
-                    return $date->format('Y-m-d');
-                }
-
-                // Otherwise, add (n - 1) more weeks
-                $date->modify('+' . ($n - 1) . ' weeks');
-
-                return $date->format('d/m/Y');
-            }
-
-            $runsDone = count($runs);
-
-            $ranToday = false;
-            if ($latestRunDate->format('Y-m-d') === (new DateTime)->format('Y-m-d')) {
-                $ranToday = true;
-            }
-
-            foreach ($milestones as $milestone) {
-                $colour = $milestoneColours[$milestone] ?? '#4caf50'; // fallback color
-                $percentage = min(100, round(($runsDone / $milestone) * 100));
-                echo "<div class='progress-container'>";
-                echo "<div class='progress-label-container'>";
-                echo "<label for='milestone-bar-$milestone'>$milestone runs</label>";
-                if ($percentage < 100) {
-                    $needed = $milestone - $runsDone;
-                    $estimatedDate = getSaturdayFromNow($needed, $ranToday);
-                    echo "<p>Estimated: $estimatedDate</p>";
-                } else {
-                    $achieved = $milestoneAchieves[$milestone];
-                    echo "<p>Achieved: $achieved</p>";
-                }
-                echo "</div>";
-                echo "<div class='progress-wrapper'>";
-                echo "<progress id='milestone-bar-$milestone' value='$runsDone' max='$milestone' style='--progress-color: $colour;'></progress>";
-                echo "<span class='percentage'>$percentage%</span>";
-                echo "</div>"; // .progress-wrapper
-                echo "</div>"; // .progress-container
-            }
-            ?>
-        </div>
-
-    </div>
-    <div id="runWindow">
-        <div id="runWindow-content">
-            <h1 id="run-title"></h1>
-            <dl>
-                <dt>Time</dt>
-                <dd id="run-time"></dd>
-                <dt>Position</dt>
-                <dd id="run-position"></dd>
-            </dl>
-            <h2 id="run-park"></h2>
-            <p id="run-parkly-num"></p>
-            <p id="run-parkly-time-rank"></p>
-            <p id="run-parkly-pos-rank"></p>
-            <p id="run-parkly-pb-diff"></p>
-            <h2>Overall</h2>
-            <p id="run-overall-num"></p>
-            <p id="run-overall-time-rank"></p>
-            <p id="run-overall-pos-rank"></p>
-            <p id="run-overall-pb-diff"></p>
-        </div>
-    </div>
-    <hr>
-    <div>
-        <script>
-            function secondsToHMS(seconds) {
-                const h = Math.floor(seconds / 3600);
-                const m = Math.floor((seconds % 3600) / 60);
-                return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
-            }
-
-            function calculateCumulativeAverage(arr) {
-                const result = [];
-                let sum = 0;
-
-                for (let i = 0; i < arr.length; i++) {
-                    sum += arr[i];
-                    result.push(sum / (i + 1));
-                }
-
-                return result;
-            }
-            function calculateCumulativeMin(arr) {
-                const result = [];
-                let min = 7200;
-
-                for (let i = 0; i < arr.length; i++) {
-                    if (arr[i] < min) {
-                        min = arr[i];
-                    }
-                    result.push(min);
-                }
-
-                return result;
-            }
-
-            function secondsToMMSS(seconds) {
-                const m = Math.floor(seconds / 60);
-                const s = Math.floor(seconds % 60);
-                return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
-            }
-        </script>
-        <?php
-        $graphedParks = ["All"];
-        foreach ($park_data as $park => $parkData2) {
-            if (count($parkData2['runs']) > 2) {
-                $graphedParks[] = $park;
-            }
-        }
-
-        foreach ($graphedParks as $graphingPark):
-
-            $runs2 = [];
-            foreach ($runs as $run) {
-                if ($graphingPark == 'All' || $run['park'] == $graphingPark) {
-                    $runs2[] = $run;
-                }
-            }
-
-            $plotData = [];
-            foreach ($runs2 as $run) {
-
-                $plotData['x'][] = DateTime::createFromFormat('d/m/Y', $run['date'])->format('Y-m-d');
-                $plotData['y'][] = $run['seconds'];
-                $plotData['type'] = 'scatter';
-                $plotData['mode'] = 'lines+markers';
-                $plotData['name'] = 'Run Time';
-            }
-            $plotData = [$plotData]; // wrap as array of traces
-            $jsonPlotData = json_encode($plotData);
-
-            $backgrounds = [];
-            $currentPark = null;
-            $startDate = null;
-            $prevDate = null;
-
-            // Make sure runs are sorted by date
-            // usort($runs2, fn($a, $b) => strtotime($a['date']) <=> strtotime($b['date']));
-        
-            foreach ($runs2 as $index => $run) {
-                if ($run['park'] !== $currentPark || gap_in_dates($prevDate, $run['date']) > 7) {
-                    // Save previous range
-                    if ($currentPark !== null && $startDate !== null) {
-                        $x0 = DateTime::createFromFormat('d/m/Y', $startDate);
-                        $x1 = DateTime::createFromFormat('d/m/Y', $prevDate);
-
-                        $backgrounds[] = [
-                            'park' => $currentPark,
-                            'x0' => $x0->modify('-3 days -12 hours')->format('Y-m-d'),
-                            'x1' => $x1->modify('+3 days +12 hours')->format('Y-m-d')
-                        ];
-                    }
-
-                    // Start new range
-                    $currentPark = $run['park'];
-                    $startDate = $run['date'];
-                }
-
-                $prevDate = $run['date'];
-            }
-
-
-            // Add the last range using the actual last run's date
-            $lastDate = $runs2[array_key_last($runs2)]['date'];
-            if ($currentPark !== null && $startDate !== null) {
-                $x0 = DateTime::createFromFormat('d/m/Y', $startDate);
-                $x1 = DateTime::createFromFormat('d/m/Y', $lastDate);
-
-                $backgrounds[] = [
-                    'park' => $currentPark,
-                    'x0' => $x0->modify('-3 days -12 hours')->format('Y-m-d'),
-                    'x1' => $x1->modify('+3 days +12 hours')->format('Y-m-d')
-                ];
-            }
-            // print_r($backgrounds);
-            // print_r(array_column($runs2, 'date'));
-        
-            foreach ($backgrounds as &$bg) {
-                $bg['color'] = $parkColours[$bg['park']][0] ?? 'rgba(255, 255, 0, 1)';
-            }
-
-            $jsonBackgrounds = json_encode($backgrounds);
-
-            ?>
-
-            <div id="graph<?= $graphingPark ?>" style="width: 100%; height: 600px;"></div>
-
-            <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
-            <script>
-                var plotData = <?php echo $jsonPlotData; ?>;
-                plotData.forEach(trace => {
-                    if (trace.name === 'Run Time') {
-                        trace.line = trace.line || {};
-                        trace.line.color = 'black'; // Change to your desired color here
-                        trace.line.width = 2;       // Optional: make it thicker
-                    }
-                    trace.text = trace.y.map(secondsToMMSS); // Format y-values to MM:SS
-                    trace.hovertemplate = 'Date: %{x}<br>Time: %{text}<extra></extra>';
-                });
-
-                var plotWithAverage = [...plotData];
-                var allY = [];
-                plotData.forEach(trace => {
-                    allY = allY.concat(trace.y);
-                });
-                var overallAvg = allY.reduce((a, b) => a + b, 0) / allY.length;
-
-                plotData.forEach(trace => {
-                    var avgY = calculateCumulativeAverage(trace.y);
-                    plotWithAverage.push({
-                        x: trace.x,
-                        y: avgY,
-                        type: 'scatter',
-                        mode: 'lines',
-                        name: `Cumulative Avg.`,
-                        line: {
-                            dash: 'dot',
-                            width: 2,
-                            color: 'rgba(100, 100, 100, 0.8)'
-                        },
-                        showlegend: true,
-                        hoverinfo: 'skip'  // 👈 disables hover on this trace
-                    });
-                });
-
-                var timeTicks = [
-                    720, 780, 840, 900, 960, 1020, 1080, 1140, 1200, 1260, 1320, 1380,
-                    1440, 1500, 1560, 1620, 1680, 1740, 1800, 1860, 1920, 1980, 2040, 2100,
-                    2160, 2220, 2280, 2340, 2400, 2460, 2520, 2580, 2640, 2700, 2760, 2820,
-                    2880, 2940, 3000, 3060, 3120, 3180, 3240, 3300, 3360, 3420, 3480, 3540
-                ];
-
-                var backgrounds = <?php echo $jsonBackgrounds; ?>;
-
-                // Generate shape backgrounds
-                var parkShapes = backgrounds.map(bg => ({
-                    type: 'rect',
-                    xref: 'x',
-                    yref: 'paper',
-                    x0: bg.x0,
-                    x1: bg.x1,
-                    y0: 0,
-                    y1: 1,
-                    fillcolor: bg.color,
-                    opacity: 0.3,
-                    line: {
-                        width: 0,
-                    },
-                    layer: 'below'
-                }));
-
-                var layout = {
-                    title: '<?= $graphingPark ?>: Time per Run Over Time',
-                    xaxis: { title: 'Date', type: 'date' },
-                    yaxis: {
-                        title: 'Time (mm:ss)',
-                        tickmode: 'array',
-                        tickvals: timeTicks,
-                        ticktext: timeTicks.map(secondsToMMSS)
-                    },
-                    shapes: [
-                        // Background park areas
-                        ...parkShapes,
-                        // Red average line
-                        {
-                            type: 'line',
-                            xref: 'paper',
-                            x0: 0,
-                            x1: 1,
-                            y0: overallAvg,
-                            y1: overallAvg,
-                            line: {
-                                color: 'red',
-                                width: 2,
-                                dash: 'dot'
+                        ],
+                        annotations: [
+                            {
+                                xref: 'paper',
+                                x: 1,
+                                y: overallAvg,
+                                xanchor: 'left',
+                                yanchor: 'middle',
+                                text: `Overall Avg: ${secondsToMMSS(overallAvg)}`,
+                                showarrow: false,
+                                font: {
+                                    color: 'red'
+                                }
                             }
-                        }
-                    ],
-                    annotations: [
-                        {
-                            xref: 'paper',
-                            x: 1,
-                            y: overallAvg,
-                            xanchor: 'left',
-                            yanchor: 'middle',
-                            text: `Overall Avg: ${secondsToMMSS(overallAvg)}`,
-                            showarrow: false,
-                            font: {
-                                color: 'red'
-                            }
-                        }
-                    ]
-                };
-                Plotly.newPlot('graph<?= $graphingPark ?>', plotWithAverage, layout);
-            </script>
-        <?php endforeach; ?>
+                        ]
+                    };
+                    Plotly.newPlot('graph<?= $graphingPark ?>', plotWithAverage, layout);
+                </script>
+            <?php endforeach; ?>
 
-    </div>
-
+        </div>
+    </main>
 </body>
 <script>
     function toOrdinal(n) {
