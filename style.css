@@ -2,6 +2,62 @@
     border: red 1px solid;
 } */
 
+* {
+    font-family: helvetica;
+}
+
+h2 {
+    margin-top:10px;
+    margin-bottom: 10px;
+}
+
+header {
+    background-color: lightgrey;
+    top:0px;
+    left:0px;
+    width: 100%;
+    height: 50px;
+    position:fixed;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    border-bottom: darkgray solid 1px;
+    padding-left: 10px;
+    padding-right: 10px;
+}
+
+main {
+    margin-top:50px;
+}
+
+h1 {
+    margin:auto;
+    flex:2;
+}
+
+nav {
+    flex:5;
+    display: flex;
+    gap:10px;
+}
+
+nav a {
+    text-decoration: none;
+    border-radius: 5px;
+    border:black 1px solid;
+    padding:5px;
+    background-color: darkgrey;
+    color:black
+}
+nav a:hover{
+    background-color: white;
+    transition: background-color 400ms;
+}
+
+hr {
+    scroll-margin-top: 50px;
+}
+
 .styled-table thead th {
     font-style: bold;
     background-color: darkslateblue;
@@ -132,7 +188,7 @@ dl dd {
 }
 
 .milestones {
-    margin-top: 10px;
+    /* margin-top: 10px; */
     min-width: 400px;
 }
 
