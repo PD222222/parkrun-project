@@ -372,7 +372,7 @@ foreach ($park_data as $park => &$parkData) {
                         }
 
                         $onClick = json_encode($row);
-                        echo "<tr date='$date' onclick = 'showRunWindow($onClick)' class='$missedOne'>";
+                        echo "<tr date='$date' onclick='showRunWindow($onClick)' park='$park' class='$missedOne'>";
                         echo "<td>$runNum</td>";
                         echo "<td>$date</td>";
                         echo "<td class='$park'>$park</td>";
@@ -482,7 +482,7 @@ foreach ($park_data as $park => &$parkData) {
                         <table class="styled-table">
                             <thead>
                                 <tr>
-                                    <?php echo "<td class='$park'>$park</td>"; ?>
+                                    <?php echo "<td class='$park park-selector' park='$park'>$park</td>"; ?>
                                 </tr>
                             </thead>
                             <tbody>
@@ -953,14 +953,13 @@ foreach ($park_data as $park => &$parkData) {
 
                 <div id="graph<?= $graphingPark ?>" style="width: 100%; height: 600px;"></div>
 
-                <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
                 <script>
                     var plotData = <?php echo $jsonPlotData; ?>;
                     plotData.forEach(trace => {
                         if (trace.name === 'Run Time') {
                             trace.line = trace.line || {};
-                            trace.line.color = 'black'; // Change to your desired color here
-                            trace.line.width = 2;       // Optional: make it thicker
+                            trace.line.color = 'black';
+                            trace.line.width = 2;
                         }
                         trace.text = trace.y.map(secondsToMMSS); // Format y-values to MM:SS
                         trace.hovertemplate = 'Date: %{x}<br>Time: %{text}<extra></extra>';
@@ -987,7 +986,7 @@ foreach ($park_data as $park => &$parkData) {
                                 color: 'rgba(100, 100, 100, 0.8)'
                             },
                             showlegend: true,
-                            hoverinfo: 'skip'  // 👈 disables hover on this trace
+                            hoverinfo: 'skip'  // disables hover on this trace
                         });
                     });
 
@@ -1108,7 +1107,6 @@ foreach ($park_data as $park => &$parkData) {
         element.style.backgroundColor = `rgb(${colPart}, 255, ${colPart})`;
     });
 
-
     function showRunWindow(runData) {
         document.getElementById('runWindow').classList.add('active');
         document.getElementById('run-title').textContent = runData['park'] + " " + runData['date'];
@@ -1132,7 +1130,44 @@ foreach ($park_data as $park => &$parkData) {
         }
     });
 
+    var selectedPark = "";
+    function filterRunsByPark() {
+        if (selectedPark == "") {
+            document.querySelectorAll('table#main-table tbody tr').forEach(row => {
+                row.style.display = "";
+            })
+        } else {
+            document.querySelectorAll('table#main-table tbody tr').forEach(row => {
+                rowPark = row.getAttribute("park");
+                if (rowPark == selectedPark) {
+                    row.style.display = "";
+                } else {
+                    row.style.display = "none";
+                }
+            })
+        }
+    }
 
+    document.querySelectorAll('.park-selector').forEach(element => {
+        element.addEventListener("click", () => {
+            const park = element.getAttribute("park");
+            if (selectedPark == park) {
+                selectedPark = "";
+            } else {
+                selectedPark = park;
+            }
+            filterRunsByPark();
+        })
+    });
+    document.addEventListener("click", (event) => {
+        if (!event.target.closest(".park-selector")
+             && !event.target.closest("#main-table")
+             && !event.target.closest("#runWindow")) {
+            selectedPark = "";
+            filterRunsByPark();
+        }
+
+    })
 
 </script>
 
