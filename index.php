@@ -123,11 +123,11 @@ echo "</style>";
 
 $runners = ['paddi' => 10632350, 'louis' => 5692455, 'josh' => 9303531];
 $whoRun = 'paddi';
-$sql = "SELECT pk, date, time, park, position, pos_out_of FROM runs2 WHERE runner='" . $runners[$whoRun] . "' ORDER BY date";
+$sql = "SELECT pk, date, time, park, position, pos_out_of FROM runs WHERE runner='" . $runners[$whoRun] . "' ORDER BY date";
 $result = $conn->query($sql);
 
 //initialise tracking
-$runs = [];
+$events = [];
 $park_data = [];
 $overall = [
     'time' => ['best' => null, 'worst' => null, 'bestPk' => null, 'worstPk' => null],
@@ -155,6 +155,7 @@ while ($row = $result->fetch_assoc()) {
     $pk = (int) $row['pk'];
     $park = $row['park'];
     $date = date("d/m/Y", strtotime($row['date'])); //this makes a string
+    $day_of_week = date("l", strtotime($row['date']));
     $time = $row['time'];
     $pos = (int) $row['position'];
     $out_of = (int) $row['pos_out_of'];
@@ -180,12 +181,13 @@ while ($row = $result->fetch_assoc()) {
     $park_data[$park]['pos'] = check_bw($park_data[$park]['pos']['best'], $park_data[$park]['pos']['worst'], $park_data[$park]['pos']['bestPk'], $park_data[$park]['pos']['worstPk'], $posDecimal, $pk);
 
     // Save run
-    $runNumOverall = count($runs) + 1;
+    $runNumOverall = count($events) + 1;
     if (in_array($runNumOverall, $milestones)) {
         $milestoneAchieves[$runNumOverall] = $date;
     }
 
-    $runs[$pk] = [
+    $events[$pk] = [
+        'type' => 'run',
         'park' => $park,
         'date' => $date,
         'time' => $time,
@@ -196,10 +198,11 @@ while ($row = $result->fetch_assoc()) {
         'is_overall_running_pb' => $overall['time']['is_best'],
         'is_overall_running_pw' => $overall['time']['is_worst'],
         'run_num_overall' => $runNumOverall,
-        'run_num_park' => count($park_data[$park]['runs']) + 1
+        'run_num_park' => count($park_data[$park]['runs']) + 1,
+        'event_type' => ($day_of_week == "Saturday" ? "Normal" : "Special")
     ];
 
-    $park_data[$park]['runs'][$pk] = $runs[$pk];
+    $park_data[$park]['runs'][$pk] = $events[$pk];
 
     //challenges
     $stopwatchBingo[last_two_digits($time)][] = $pk;
@@ -242,7 +245,22 @@ while ($row = $result->fetch_assoc()) {
         // echo $date;
         $latestRunDate = $dateAsDate;
     }
+}
 
+$sql = "SELECT pk, date, role, park FROM volunteers WHERE runner='" . $runners[$whoRun] . "' ORDER BY date";
+$result = $conn->query($sql);
+while ($row = $result->fetch_assoc()) {
+    $pk = (int) $row['pk'];
+    $pk += 10000; //this is to differentiate volunteers and runs
+    $park = $row['park'];
+    $date = date("d/m/Y", strtotime($row['date'])); //this makes a string
+    $role = $row['role'];
+    $events[$pk] = [
+        'type' => 'volunteer',
+        'park' => $park,
+        'date' => $date,
+        'role' => $role
+    ];
 
 }
 
@@ -280,14 +298,14 @@ function rankByKey(array &$data, string $keyName, string $newKey, bool $descendi
     return $data;
 }
 
-rankByKey($runs, 'seconds', 'time_rank_overall', false);
-rankByKey($runs, 'pos_decimal', 'pos_rank_overall', false);
+rankByKey($events, 'seconds', 'time_rank_overall', false);
+rankByKey($events, 'pos_decimal', 'pos_rank_overall', false);
 foreach ($park_data as $park => &$parkData) {
     rankByKey($parkData['runs'], 'seconds', 'time_rank_parkly', false);
     rankByKey($parkData['runs'], 'pos_decimal', 'pos_rank_parkly', false);
     foreach ($parkData['runs'] as $pk => $run) {
-        $runs[$pk]['time_rank_parkly'] = $run['time_rank_parkly'];
-        $runs[$pk]['pos_rank_parkly'] = $run['pos_rank_parkly'];
+        $events[$pk]['time_rank_parkly'] = $run['time_rank_parkly'];
+        $events[$pk]['pos_rank_parkly'] = $run['pos_rank_parkly'];
     }
 }
 
@@ -340,89 +358,99 @@ foreach ($park_data as $park => &$parkData) {
                     <?php
                     $prevDate = null;
 
-                    foreach ($runs as $pk => $row) {
-
+                    foreach ($events as $pk => $row) {
                         $park = $row['park'];
                         $date = $row['date'];
-                        $time = $row['time'];
-                        $seconds = $row['seconds'];
-                        $pos = $row['position'];
-                        $out_of = $row['pos_out_of'];
-                        $posDecimal = $row['pos_decimal'];
-                        $ispb = $row['is_overall_running_pb'];
-                        $ispw = $row['is_overall_running_pw'];
-                        $timeRank = $row['time_rank_overall'];
-                        $timeRankParkly = $row['time_rank_parkly'];
-                        $posRank = $row['pos_rank_overall'];
-                        $runNum = $row['run_num_overall'];
-                        $runNumPark = $row['run_num_park'];
+                        $type = $row['type'];
+                        if ($type == 'run') {
+                            $time = $row['time'];
+                            $seconds = $row['seconds'];
+                            $pos = $row['position'];
+                            $out_of = $row['pos_out_of'];
+                            $posDecimal = $row['pos_decimal'];
+                            $ispb = $row['is_overall_running_pb'];
+                            $ispw = $row['is_overall_running_pw'];
+                            $timeRank = $row['time_rank_overall'];
+                            $timeRankParkly = $row['time_rank_parkly'];
+                            $posRank = $row['pos_rank_overall'];
+                            $runNum = $row['run_num_overall'];
+                            $runNumPark = $row['run_num_park'];
+                            $special = ($row['event_type'] == "Special" ? " S" : "");
 
-                        $diff = $seconds - $overall['time']['best'];
-                        $diffFormatted = format_to_mmss(secs_to_time($diff));
-                        $row['overall_diff_pb'] = $diffFormatted;
-                        $diff = $seconds - $park_data[$park]['time']['best'];
-                        $diffFormatted = format_to_mmss(secs_to_time($diff));
-                        $row['park_diff_pb'] = $diffFormatted;
+                            $diff = $seconds - $overall['time']['best'];
+                            $diffFormatted = format_to_mmss(secs_to_time($diff));
+                            $row['overall_diff_pb'] = $diffFormatted;
+                            $diff = $seconds - $park_data[$park]['time']['best'];
+                            $diffFormatted = format_to_mmss(secs_to_time($diff));
+                            $row['park_diff_pb'] = $diffFormatted;
 
-                        $missedOne = '';
-                        if ($prevDate != null) {
-                            if (gap_in_dates($date, $prevDate) > 7) {
-                                $missedOne = 'missed-one';
+                            $missedOne = '';
+                            if ($prevDate != null) {
+                                if (gap_in_dates($date, $prevDate) > 7) {
+                                    $missedOne = 'missed-one';
+                                }
                             }
-                        }
 
-                        $onClick = json_encode($row);
-                        echo "<tr date='$date' onclick='showRunWindow($onClick)' park='$park' class='$missedOne'>";
-                        echo "<td>$runNum</td>";
-                        echo "<td>$date</td>";
-                        echo "<td class='$park'>$park</td>";
-                        switch ($pk) {
-                            case ($overall['time']['bestPk']):
-                                $time_class = "big-green";
-                                break;
-                            case ($overall['time']['worstPk']):
-                                $time_class = "big-red";
-                                break;
-                            case ($park_data[$park]['time']['bestPk']):
-                                $time_class = "green";
-                                break;
-                            case ($park_data[$park]['time']['worstPk']):
-                                $time_class = "red";
-                                break;
-                            default:
-                                $time_class = "";
-                        }
-                        switch ($pk) {
-                            case ($overall['pos']['bestPk']):
-                                $pos_class = "big-green";
-                                break;
-                            case ($overall['pos']['worstPk']):
-                                $pos_class = "big-red";
-                                break;
-                            case ($park_data[$park]['pos']['bestPk']):
-                                $pos_class = "green";
-                                break;
-                            case ($park_data[$park]['pos']['worstPk']):
-                                $pos_class = "red";
-                                break;
-                            default:
-                                $pos_class = "";
-                        }
+                            $onClick = json_encode($row);
+                            echo "<tr date='$date' onclick='showRunWindow($onClick)' park='$park' class='$missedOne'>";
+                            echo "<td>$runNum$special</td>";
+                            echo "<td>$date</td>";
+                            echo "<td class='$park'>$park</td>";
+                            switch ($pk) {
+                                case ($overall['time']['bestPk']):
+                                    $time_class = "big-green";
+                                    break;
+                                case ($overall['time']['worstPk']):
+                                    $time_class = "big-red";
+                                    break;
+                                case ($park_data[$park]['time']['bestPk']):
+                                    $time_class = "green";
+                                    break;
+                                case ($park_data[$park]['time']['worstPk']):
+                                    $time_class = "red";
+                                    break;
+                                default:
+                                    $time_class = "";
+                            }
+                            switch ($pk) {
+                                case ($overall['pos']['bestPk']):
+                                    $pos_class = "big-green";
+                                    break;
+                                case ($overall['pos']['worstPk']):
+                                    $pos_class = "big-red";
+                                    break;
+                                case ($park_data[$park]['pos']['bestPk']):
+                                    $pos_class = "green";
+                                    break;
+                                case ($park_data[$park]['pos']['worstPk']):
+                                    $pos_class = "red";
+                                    break;
+                                default:
+                                    $pos_class = "";
+                            }
 
-                        echo "<td class='$time_class'>" . format_to_mmss($time) . "</td>";
-                        echo "<td>$pos</td>";
-                        echo "<td>$out_of</td>";
-                        echo "<td class='$pos_class'>" . pos_to_percent($posDecimal) . "</td>";
-                        echo "<td class='" . ($ispb ? 'green' : 'red') . " mid-cell'>" . ($ispb ? '✔' : '✖') . "</td>";
-                        echo "<td class='" . ($ispw ? 'green' : 'red') . " mid-cell'>" . ($ispw ? '✔' : '✖') . "</td>";
+                            echo "<td class='$time_class'>" . format_to_mmss($time) . "</td>";
+                            echo "<td>$pos</td>";
+                            echo "<td>$out_of</td>";
+                            echo "<td class='$pos_class'>" . pos_to_percent($posDecimal) . "</td>";
+                            echo "<td class='" . ($ispb ? 'green' : 'red') . " mid-cell'>" . ($ispb ? '✔' : '✖') . "</td>";
+                            echo "<td class='" . ($ispw ? 'green' : 'red') . " mid-cell'>" . ($ispw ? '✔' : '✖') . "</td>";
 
-                        // echo "<td>$diffFormatted</td>";
-                        // echo "<td>$timeRank</td>";
-                        // echo "<td>$timeRankParkly</td>";
-                        // echo "<td>$runNumPark</td>";
-                        // echo "<td>$posRank</td>";
-                        echo "</tr>";
-                        $prevDate = $date;
+                            // echo "<td>$diffFormatted</td>";
+                            // echo "<td>$timeRank</td>";
+                            // echo "<td>$timeRankParkly</td>";
+                            // echo "<td>$runNumPark</td>";
+                            // echo "<td>$posRank</td>";
+                            echo "</tr>";
+                            $prevDate = $date;
+                        } else {
+                            $role = $row['role'];
+                            echo "<tr>";
+                            echo "<td></td>";
+                            echo "<td>$date</td>";
+                            echo "<td class='$park'>$park</td>";
+                            echo "<td colspan=6><b>Volunteered As: </b>$role</td></tr>";
+                        }
                     }
                     ?>
                 </table>
@@ -436,39 +464,39 @@ foreach ($park_data as $park => &$parkData) {
                             </tr>
                         </thead>
                         <tbody>
-                            <?php $date = $runs[$overall['time']['bestPk']]['date']; ?>
+                            <?php $date = $events[$overall['time']['bestPk']]['date']; ?>
                             <tr date='<?= $date ?>' class="date-highlighter">
                                 <th scope="row">Best Time</th>
                                 <td><?= format_to_mmss(secs_to_time($overall['time']['best'])) ?></td>
                                 <td><?= $date ?></td>
-                                <?php $park = $runs[$overall['time']['bestPk']]['park'];
+                                <?php $park = $events[$overall['time']['bestPk']]['park'];
                                 echo "<td class='$park'>$park</td>" ?>
                             </tr>
 
-                            <?php $date = $runs[$overall['pos']['bestPk']]['date']; ?>
+                            <?php $date = $events[$overall['pos']['bestPk']]['date']; ?>
                             <tr date='<?= $date ?>' class="date-highlighter">
                                 <th scope="row">Best Position</th>
                                 <td><?= pos_to_percent($overall['pos']['best']) ?></td>
                                 <td><?= $date ?></td>
-                                <?php $park = $runs[$overall['pos']['bestPk']]['park'];
+                                <?php $park = $events[$overall['pos']['bestPk']]['park'];
                                 echo "<td class='$park'>$park</td>" ?>
                             </tr>
 
-                            <?php $date = $runs[$overall['time']['worstPk']]['date']; ?>
+                            <?php $date = $events[$overall['time']['worstPk']]['date']; ?>
                             <tr date='<?= $date ?>' class="date-highlighter">
                                 <th scope="row">Worst Time</th>
                                 <td><?= format_to_mmss(secs_to_time($overall['time']['worst'])) ?></td>
                                 <td><?= $date ?></td>
-                                <?php $park = $runs[$overall['time']['worstPk']]['park'];
+                                <?php $park = $events[$overall['time']['worstPk']]['park'];
                                 echo "<td class='$park'>$park</td>" ?>
                             </tr>
 
-                            <?php $date = $runs[$overall['pos']['worstPk']]['date']; ?>
+                            <?php $date = $events[$overall['pos']['worstPk']]['date']; ?>
                             <tr date='<?= $date ?>' class="date-highlighter">
                                 <th scope="row">Worst Position</th>
                                 <td><?= pos_to_percent($overall['pos']['worst']) ?></td>
                                 <td><?= $date ?></td>
-                                <?php $park = $runs[$overall['pos']['worstPk']]['park'];
+                                <?php $park = $events[$overall['pos']['worstPk']]['park'];
                                 echo "<td class='$park'>$park</td>" ?>
                             </tr>
                         </tbody>
@@ -543,14 +571,14 @@ foreach ($park_data as $park => &$parkData) {
                         <tr class="overall-row">
                             <td class="Overall">Overall</td>
                             <?php
-                            echo "<td>" . reset($runs)['date'] . "</td>";
-                            echo "<td>" . end($runs)['date'] . "</td>";
-                            echo "<td>" . sizeof($runs) . "</td>";
+                            echo "<td>" . reset($events)['date'] . "</td>";
+                            echo "<td>" . end($events)['date'] . "</td>";
+                            echo "<td>" . sizeof($events) . "</td>";
 
 
-                            echo "<td>" . format_to_mmss(secs_to_time(avg_of_col($runs, 'seconds'))) . "</td>";
+                            echo "<td>" . format_to_mmss(secs_to_time(avg_of_col($events, 'seconds'))) . "</td>";
 
-                            echo "<td>" . number_format(avg_of_col($runs, 'pos_out_of'), 2) . "</td>"; ?>
+                            echo "<td>" . number_format(avg_of_col($events, 'pos_out_of'), 2) . "</td>"; ?>
                         </tr>
                         <?php
                         foreach ($park_data as $park => $row) {
@@ -626,10 +654,12 @@ foreach ($park_data as $park => &$parkData) {
 
                             // Count overall
                             $overallCount = 0;
-                            foreach ($runs as $run) {
-                                $runMins = intdiv($run['seconds'], 60);
-                                if ($runMins === $m) {
-                                    $overallCount++;
+                            foreach ($events as $run) {
+                                if ($run['type'] == 'run') {
+                                    $runMins = intdiv($run['seconds'], 60);
+                                    if ($runMins === $m) {
+                                        $overallCount++;
+                                    }
                                 }
                             }
                             $rangeTableMaxRunCountOverall = max($rangeTableMaxRunCountOverall, $overallCount);
@@ -774,7 +804,7 @@ foreach ($park_data as $park => &$parkData) {
                     return $date->format('d/m/Y');
                 }
 
-                $runsDone = count($runs);
+                $runsDone = count($events);
 
                 $ranToday = false;
                 if ($latestRunDate->format('Y-m-d') === (new DateTime)->format('Y-m-d')) {
@@ -879,8 +909,8 @@ foreach ($park_data as $park => &$parkData) {
             foreach ($graphedParks as $graphingPark):
 
                 $runs2 = [];
-                foreach ($runs as $run) {
-                    if ($graphingPark == 'All' || $run['park'] == $graphingPark) {
+                foreach ($events as $run) {
+                    if ($run['type'] == 'run' && ($graphingPark == 'All' || $run['park'] == $graphingPark)) {
                         $runs2[] = $run;
                     }
                 }
@@ -1161,8 +1191,8 @@ foreach ($park_data as $park => &$parkData) {
     });
     document.addEventListener("click", (event) => {
         if (!event.target.closest(".park-selector")
-             && !event.target.closest("#main-table")
-             && !event.target.closest("#runWindow")) {
+            && !event.target.closest("#main-table")
+            && !event.target.closest("#runWindow")) {
             selectedPark = "";
             filterRunsByPark();
         }
