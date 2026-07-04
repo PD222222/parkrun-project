@@ -158,6 +158,7 @@ $dateBingo = [];
 
 usort($fetchedEvents, fn($a, $b) => strtotime($a['date']) <=> strtotime($b['date']));
 $latestRunDate = null;
+$runNumOverall = 1;
 foreach ($fetchedEvents as $row) {
     $pk = (int) $row['pk'];
     $park = $row['park'];
@@ -234,9 +235,6 @@ foreach ($fetchedEvents as $row) {
         $park_data[$park]['time'] = check_bw($park_data[$park]['time']['best'], $park_data[$park]['time']['worst'], $park_data[$park]['time']['bestPk'], $park_data[$park]['time']['worstPk'], $seconds, $pk);
         $park_data[$park]['pos'] = check_bw($park_data[$park]['pos']['best'], $park_data[$park]['pos']['worst'], $park_data[$park]['pos']['bestPk'], $park_data[$park]['pos']['worstPk'], $posDecimal, $pk);
 
-        // CHECK THIS PART
-        // I THINK IT WILL BE MESSED UP BY THE INCLUSION OF VOLUNTEERS
-        $runNumOverall = count($events) + 1;
         if (in_array($runNumOverall, $milestones)) {
             $milestoneAchieves[$runNumOverall] = $date;
         }
@@ -269,9 +267,10 @@ foreach ($fetchedEvents as $row) {
             // echo $date;
             $latestRunDate = $dateAsDate;
         }
+        $runNumOverall += 1;
     }
 }
-
+$runNumOverall -= 1; //to make sure that addition at the end of the loop doesn't add an extra.
 
 function rankByKey(array &$data, string $keyName, string $newKey, bool $descending = true): array
 {
@@ -558,7 +557,14 @@ foreach ($park_data as $park => &$parkData) {
                 </div>
 
             </div>
-
+            <div class="hints-box column">
+                <h3>Hints:</h3>
+                <ul>
+                    <li>Click on the row of a run to see more details about it.</li>
+                    <li>Click on the title of a park table to show only events of this park.</li>
+                    <li>Hover over a row of a park table to highlight the relevant run</li>
+                </ul>
+            </div>
         </div>
         <hr id="stats">
         <h2>Assorted Stats</h2>
@@ -745,7 +751,7 @@ foreach ($park_data as $park => &$parkData) {
                 </div>
 
                 <!-- <p class="challenge-title">Daily</p>
-            <p class="challenge-desc">Attend a parkrun on every day of the week</p> -->
+                <p class="challenge-desc">Attend a parkrun on every day of the week</p> -->
                 <p class="challenge-title">Tourist</p>
                 <p class="challenge-desc">Attend 20 different parkrun locations</p>
                 <?php
@@ -812,8 +818,8 @@ foreach ($park_data as $park => &$parkData) {
                     return $date->format('d/m/Y');
                 }
 
-                $runsDone = count($events);
-
+                $runNumOverall = count($events);
+                
                 $ranToday = false;
                 if ($latestRunDate->format('Y-m-d') === (new DateTime)->format('Y-m-d')) {
                     $ranToday = true;
@@ -821,12 +827,12 @@ foreach ($park_data as $park => &$parkData) {
 
                 foreach ($milestones as $milestone) {
                     $colour = $milestoneColours[$milestone] ?? '#4caf50'; // fallback color
-                    $percentage = min(100, round(($runsDone / $milestone) * 100));
+                    $percentage = min(100, round(($runNumOverall / $milestone) * 100));
                     echo "<div class='progress-container'>";
                     echo "<div class='progress-label-container'>";
                     echo "<label for='milestone-bar-$milestone'>$milestone runs</label>";
                     if ($percentage < 100) {
-                        $needed = $milestone - $runsDone;
+                        $needed = $milestone - $runNumOverall;
                         $estimatedDate = getSaturdayFromNow($needed, $ranToday);
                         echo "<p>Estimated: $estimatedDate</p>";
                     } else {
@@ -835,7 +841,7 @@ foreach ($park_data as $park => &$parkData) {
                     }
                     echo "</div>";
                     echo "<div class='progress-wrapper'>";
-                    echo "<progress id='milestone-bar-$milestone' value='$runsDone' max='$milestone' style='--progress-color: $colour;'></progress>";
+                    echo "<progress id='milestone-bar-$milestone' value='$runNumOverall' max='$milestone' style='--progress-color: $colour;'></progress>";
                     echo "<span class='percentage'>$percentage%</span>";
                     echo "</div>"; // .progress-wrapper
                     echo "</div>"; // .progress-container
