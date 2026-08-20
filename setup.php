@@ -1,11 +1,8 @@
-<?php // db_config.php - You might want to put this in a separate file for security
+<?php
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
-$host = 'localhost';
-$db = 'parkrun';
-$user = 'root';
-$pass = '';
+require_once 'config.php';
 
 function isPostSet($key)
 {
