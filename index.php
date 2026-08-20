@@ -817,8 +817,6 @@ foreach ($park_data as $park => &$parkData) {
 
                     return $date->format('d/m/Y');
                 }
-
-                $runNumOverall = count($events);
                 
                 $ranToday = false;
                 if ($latestRunDate->format('Y-m-d') === (new DateTime)->format('Y-m-d')) {
@@ -915,7 +913,7 @@ foreach ($park_data as $park => &$parkData) {
             <?php
             $graphedParks = ["All"];
             foreach ($park_data as $park => $parkData2) {
-                if (count($parkData2['runs']) > 2) {
+                if (count($parkData2['runs']) > 4) {
                     $graphedParks[] = $park;
                 }
             }
