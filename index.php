@@ -587,7 +587,7 @@ foreach ($park_data as $park => &$parkData) {
                             <?php
                             echo "<td>" . reset($events)['date'] . "</td>";
                             echo "<td>" . end($events)['date'] . "</td>";
-                            echo "<td>" . sizeof($events) . "</td>";
+                            echo "<td>" . $runNumOverall . "</td>";
 
 
                             echo "<td>" . format_to_mmss(secs_to_time(avg_of_col($events, 'seconds'))) . "</td>";
