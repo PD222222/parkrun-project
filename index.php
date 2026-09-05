@@ -340,6 +340,7 @@ foreach ($park_data as $park => &$parkData) {
             <a href="#graphs">Graphs</a>
         </nav>
     </header>
+    <p>Automatic deployment test - <?php echo date('H:i:s'); ?></p>
     <main>
         <hr id="runs">
         <h2>My Runs</h2>
