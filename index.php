@@ -116,7 +116,7 @@ echo "</style>";
 
 // $sql = "SELECT pk, date, time, park, position, pos_out_of FROM runs ORDER BY date";
 
-$runners = ['paddi' => 10632350, 'louis' => 5692455, 'josh' => 9303531];
+$runners = ['paddi' => 10632350];
 $whoRun = 'paddi';
 $sql = "SELECT pk, date, time, park, position, pos_out_of FROM runs WHERE runner='" . $runners[$whoRun] . "' ORDER BY date";
 $result = $conn->query($sql);
@@ -159,6 +159,7 @@ $dateBingo = [];
 usort($fetchedEvents, fn($a, $b) => strtotime($a['date']) <=> strtotime($b['date']));
 $latestRunDate = null;
 $runNumOverall = 1;
+$totalRunTime = 0;
 foreach ($fetchedEvents as $row) {
     $pk = (int) $row['pk'];
     $park = $row['park'];
@@ -217,6 +218,7 @@ foreach ($fetchedEvents as $row) {
         $out_of = (int) $row['pos_out_of'];
         $posDecimal = $pos / $out_of;
         $seconds = time_to_secs($time);
+        $totalRunTime += $seconds;
 
         //initialise park entry if missing
         if (!isset($park_data[$park])) {
@@ -271,6 +273,7 @@ foreach ($fetchedEvents as $row) {
     }
 }
 $runNumOverall -= 1; //to make sure that addition at the end of the loop doesn't add an extra.
+$avgTimeOverall = $totalRunTime/$runNumOverall;
 
 function rankByKey(array &$data, string $keyName, string $newKey, bool $descending = true): array
 {
@@ -340,7 +343,6 @@ foreach ($park_data as $park => &$parkData) {
             <a href="#graphs">Graphs</a>
         </nav>
     </header>
-    <p>Automatic deployment test - <?php echo date('H:i:s'); ?></p>
     <main>
         <hr id="runs">
         <h2>My Runs</h2>
@@ -571,6 +573,8 @@ foreach ($park_data as $park => &$parkData) {
         <h2>Assorted Stats</h2>
         <div class="divisor">
             <div class="stats-1 column">
+                <?php //error_log(print_r($events, true)); ?>
+                <?php //echo '<pre>'.print_r($events,1).'</pre>'; ?>
                 <table class="styled-table">
                     <thead>
                         <tr>
@@ -590,8 +594,7 @@ foreach ($park_data as $park => &$parkData) {
                             echo "<td>" . end($events)['date'] . "</td>";
                             echo "<td>" . $runNumOverall . "</td>";
 
-
-                            echo "<td>" . format_to_mmss(secs_to_time(avg_of_col($events, 'seconds'))) . "</td>";
+                            echo "<td>" . format_to_mmss(secs_to_time($avgTimeOverall)) . "</td>";
 
                             echo "<td>" . number_format(avg_of_col($events, 'pos_out_of'), 2) . "</td>"; ?>
                         </tr>
