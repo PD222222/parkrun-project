@@ -141,9 +141,25 @@ $overall = [
 ];
 $streak = [];
 $longestStreak = [];
-$milestones = [25, 50, 100, 250, 500, 1000];
-$milestoneAchieves = [];
-$milestoneColours = [25 => '#9979CC', 50 => '#FE2229', 100 => '#1B191C', 250 => '#205F62', 500 => '#014EC9', 1000 => '#FDEB20'];
+$milestonesTrad = [25, 50, 100, 250, 500, 1000];
+$milestonesNew = [25, 50, 100, 200, 250, 300, 400, 500, 600, 700, 800, 900, 1000];
+$milestoneAchievesTrad = [];
+$milestoneAchievesNew = [];
+$milestoneColours = [
+    25 => '#9979CC',
+    50 => '#FE2229',
+    100 => '#1B191C',
+    200 => '#4FA5D9',
+    250 => '#205F62',
+    300 => '#E5612E',
+    400 => '#880030',
+    500 => '#014EC9',
+    600 => '#B2D601',
+    700 => '#262E5F',
+    800 => '#80217D',
+    900 => '#5C8C30',
+    1000 => '#FDEB20'
+];
 
 //challenges
 $stopwatchBingo = [];
@@ -237,8 +253,11 @@ foreach ($fetchedEvents as $row) {
         $park_data[$park]['time'] = check_bw($park_data[$park]['time']['best'], $park_data[$park]['time']['worst'], $park_data[$park]['time']['bestPk'], $park_data[$park]['time']['worstPk'], $seconds, $pk);
         $park_data[$park]['pos'] = check_bw($park_data[$park]['pos']['best'], $park_data[$park]['pos']['worst'], $park_data[$park]['pos']['bestPk'], $park_data[$park]['pos']['worstPk'], $posDecimal, $pk);
 
-        if (in_array($runNumOverall, $milestones)) {
-            $milestoneAchieves[$runNumOverall] = $date;
+        if (in_array($runNumOverall, $milestonesTrad)) {
+            $milestoneAchievesTrad[$runNumOverall] = $date;
+        }
+        if (in_array($runNumOverall, $milestonesNew)) {
+            $milestoneAchievesNew[$runNumOverall] = $date;
         }
 
         $events[$pk] = [
@@ -273,7 +292,7 @@ foreach ($fetchedEvents as $row) {
     }
 }
 $runNumOverall -= 1; //to make sure that addition at the end of the loop doesn't add an extra.
-$avgTimeOverall = $totalRunTime/$runNumOverall;
+$avgTimeOverall = $totalRunTime / $runNumOverall;
 
 function rankByKey(array &$data, string $keyName, string $newKey, bool $descending = true): array
 {
@@ -712,6 +731,7 @@ foreach ($park_data as $park => &$parkData) {
         <h2>My Achievements</h2>
         <div class="divisor">
             <div class="challenges">
+                <h3>Challenges</h3>
                 <p class="challenge-title" style="margin-top:0px;">Stopwatch bingo</p>
                 <p class="challenge-desc">Get all of the seconds from 00 to 59 in your parkrun finish time</p>
                 <?php
@@ -798,6 +818,7 @@ foreach ($park_data as $park => &$parkData) {
 
             </div>
             <div class="milestones column">
+                <h3>Milestones</h3>
                 <?php
                 function getSaturdayFromNow($n, $ranToday)
                 {
@@ -821,36 +842,91 @@ foreach ($park_data as $park => &$parkData) {
 
                     return $date->format('d/m/Y');
                 }
-                
+
                 $ranToday = false;
                 if ($latestRunDate->format('Y-m-d') === (new DateTime)->format('Y-m-d')) {
                     $ranToday = true;
-                }
+                } ?>
 
-                foreach ($milestones as $milestone) {
-                    $colour = $milestoneColours[$milestone] ?? '#4caf50'; // fallback color
-                    $percentage = min(100, round(($runNumOverall / $milestone) * 100));
-                    echo "<div class='progress-container'>";
-                    echo "<div class='progress-label-container'>";
-                    echo "<label for='milestone-bar-$milestone'>$milestone runs</label>";
-                    if ($percentage < 100) {
-                        $needed = $milestone - $runNumOverall;
-                        $estimatedDate = getSaturdayFromNow($needed, $ranToday);
-                        echo "<p>Estimated: $estimatedDate</p>";
-                    } else {
-                        $achieved = $milestoneAchieves[$milestone];
-                        echo "<p>Achieved: $achieved</p>";
+                <div class="switch-div">
+                    <label class="switch">
+                        <input type="checkbox" id="milestone-switch" checked>
+                        <span class="slider"></span>
+                    </label>
+                    <label id="milestone-switch-label">Traditional</label>
+                </div>
+
+                <div id="trad-milestones">
+                    <?php
+                    foreach ($milestonesTrad as $milestone) {
+                        $colour = $milestoneColours[$milestone] ?? '#4caf50'; // fallback color
+                        $percentage = min(100, round(($runNumOverall / $milestone) * 100));
+                        echo "<div class='progress-container'>";
+                        echo "<div class='progress-label-container'>";
+                        echo "<label for='milestone-bar-$milestone'>$milestone runs</label>";
+                        if ($percentage < 100) {
+                            $needed = $milestone - $runNumOverall;
+                            $estimatedDate = getSaturdayFromNow($needed, $ranToday);
+                            echo "<p>Estimated: $estimatedDate</p>";
+                        } else {
+                            $achieved = $milestoneAchievesTrad[$milestone];
+                            echo "<p>Achieved: $achieved</p>";
+                        }
+                        echo "</div>";
+                        echo "<div class='progress-wrapper'>";
+                        echo "<progress id='milestone-bar-$milestone' value='$runNumOverall' max='$milestone' style='--progress-color: $colour;'></progress>";
+                        echo "<span class='percentage'>$percentage%</span>";
+                        echo "</div>"; // .progress-wrapper
+                        echo "</div>"; // .progress-container
                     }
-                    echo "</div>";
-                    echo "<div class='progress-wrapper'>";
-                    echo "<progress id='milestone-bar-$milestone' value='$runNumOverall' max='$milestone' style='--progress-color: $colour;'></progress>";
-                    echo "<span class='percentage'>$percentage%</span>";
-                    echo "</div>"; // .progress-wrapper
-                    echo "</div>"; // .progress-container
-                }
-                ?>
-            </div>
+                    ?>
+                </div>
+                <div id="new-milestones" hidden>
+                    <?php
+                    foreach ($milestonesNew as $milestone) {
+                        $colour = $milestoneColours[$milestone] ?? '#4caf50'; // fallback color
+                        $percentage = min(100, round(($runNumOverall / $milestone) * 100));
+                        echo "<div class='progress-container'>";
+                        echo "<div class='progress-label-container'>";
+                        echo "<label for='milestone-bar-$milestone'>$milestone runs</label>";
+                        if ($percentage < 100) {
+                            $needed = $milestone - $runNumOverall;
+                            $estimatedDate = getSaturdayFromNow($needed, $ranToday);
+                            echo "<p>Estimated: $estimatedDate</p>";
+                        } else {
+                            $achieved = $milestoneAchievesTrad[$milestone];
+                            echo "<p>Achieved: $achieved</p>";
+                        }
+                        echo "</div>";
+                        echo "<div class='progress-wrapper'>";
+                        echo "<progress id='milestone-bar-$milestone' value='$runNumOverall' max='$milestone' style='--progress-color: $colour;'></progress>";
+                        echo "<span class='percentage'>$percentage%</span>";
+                        echo "</div>"; // .progress-wrapper
+                        echo "</div>"; // .progress-container
+                    }
+                    ?>
+                </div>
+                <script>
+                    var milestoneSwitch = document.getElementById('milestone-switch');
+                    var tradMilestones = document.getElementById('trad-milestones');
+                    var newMilestones = document.getElementById('new-milestones');
+                    var milestoneLabel = document.getElementById('milestone-switch-label');
 
+                    milestoneSwitch.addEventListener('change', function () {
+                        if (this.checked) {
+                            console.log("Checkbox is checked..");
+                            tradMilestones.hidden = false;
+                            newMilestones.hidden = true;
+                            milestoneLabel.innerText = 'Traditional';
+                        } else {
+                            console.log("Checkbox is not checked..");
+                            tradMilestones.hidden = true;
+                            newMilestones.hidden = false;
+                            milestoneLabel.innerText = 'New';
+                        }
+                    });
+                </script>
+            </div>
         </div>
         <div id="runWindow">
             <div id="runWindow-content">
