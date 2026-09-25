@@ -141,9 +141,9 @@ $overall = [
 ];
 $streak = [];
 $longestStreak = [];
-$milestonesTrad = [25, 50, 100, 250, 500, 1000];
+$milestonesClassic = [25, 50, 100, 250, 500, 1000];
 $milestonesNew = [25, 50, 100, 200, 250, 300, 400, 500, 600, 700, 800, 900, 1000];
-$milestoneAchievesTrad = [];
+$milestoneAchievesClassic = [];
 $milestoneAchievesNew = [];
 $milestoneColours = [
     25 => '#9979CC',
@@ -253,8 +253,8 @@ foreach ($fetchedEvents as $row) {
         $park_data[$park]['time'] = check_bw($park_data[$park]['time']['best'], $park_data[$park]['time']['worst'], $park_data[$park]['time']['bestPk'], $park_data[$park]['time']['worstPk'], $seconds, $pk);
         $park_data[$park]['pos'] = check_bw($park_data[$park]['pos']['best'], $park_data[$park]['pos']['worst'], $park_data[$park]['pos']['bestPk'], $park_data[$park]['pos']['worstPk'], $posDecimal, $pk);
 
-        if (in_array($runNumOverall, $milestonesTrad)) {
-            $milestoneAchievesTrad[$runNumOverall] = $date;
+        if (in_array($runNumOverall, $milestonesClassic)) {
+            $milestoneAchievesClassic[$runNumOverall] = $date;
         }
         if (in_array($runNumOverall, $milestonesNew)) {
             $milestoneAchievesNew[$runNumOverall] = $date;
@@ -853,12 +853,12 @@ foreach ($park_data as $park => &$parkData) {
                         <input type="checkbox" id="milestone-switch" checked>
                         <span class="slider"></span>
                     </label>
-                    <label id="milestone-switch-label">Traditional</label>
+                    <label id="milestone-switch-label">Classic</label>
                 </div>
 
-                <div id="trad-milestones">
+                <div id="classic-milestones">
                     <?php
-                    foreach ($milestonesTrad as $milestone) {
+                    foreach ($milestonesClassic as $milestone) {
                         $colour = $milestoneColours[$milestone] ?? '#4caf50'; // fallback color
                         $percentage = min(100, round(($runNumOverall / $milestone) * 100));
                         echo "<div class='progress-container'>";
@@ -869,7 +869,7 @@ foreach ($park_data as $park => &$parkData) {
                             $estimatedDate = getSaturdayFromNow($needed, $ranToday);
                             echo "<p>Estimated: $estimatedDate</p>";
                         } else {
-                            $achieved = $milestoneAchievesTrad[$milestone];
+                            $achieved = $milestoneAchievesClassic[$milestone];
                             echo "<p>Achieved: $achieved</p>";
                         }
                         echo "</div>";
@@ -894,7 +894,7 @@ foreach ($park_data as $park => &$parkData) {
                             $estimatedDate = getSaturdayFromNow($needed, $ranToday);
                             echo "<p>Estimated: $estimatedDate</p>";
                         } else {
-                            $achieved = $milestoneAchievesTrad[$milestone];
+                            $achieved = $milestoneAchievesClassic[$milestone];
                             echo "<p>Achieved: $achieved</p>";
                         }
                         echo "</div>";
@@ -908,19 +908,19 @@ foreach ($park_data as $park => &$parkData) {
                 </div>
                 <script>
                     var milestoneSwitch = document.getElementById('milestone-switch');
-                    var tradMilestones = document.getElementById('trad-milestones');
+                    var classicMilestones = document.getElementById('classic-milestones');
                     var newMilestones = document.getElementById('new-milestones');
                     var milestoneLabel = document.getElementById('milestone-switch-label');
 
                     milestoneSwitch.addEventListener('change', function () {
                         if (this.checked) {
                             console.log("Checkbox is checked..");
-                            tradMilestones.hidden = false;
+                            classicMilestones.hidden = false;
                             newMilestones.hidden = true;
-                            milestoneLabel.innerText = 'Traditional';
+                            milestoneLabel.innerText = 'Classic';
                         } else {
                             console.log("Checkbox is not checked..");
-                            tradMilestones.hidden = true;
+                            classicMilestones.hidden = true;
                             newMilestones.hidden = false;
                             milestoneLabel.innerText = 'New';
                         }
