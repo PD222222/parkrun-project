@@ -118,7 +118,7 @@ echo "</style>";
 
 $runners = ['paddi' => 10632350];
 $whoRun = 'paddi';
-$sql = "SELECT pk, date, time, park, position, pos_out_of FROM runs WHERE runner='" . $runners[$whoRun] . "' ORDER BY date";
+$sql = "SELECT pk, date, time, park, position, pos_out_of, course FROM runs WHERE runner='" . $runners[$whoRun] . "' ORDER BY date";
 $result = $conn->query($sql);
 
 $fetchedEvents = [];
@@ -232,6 +232,7 @@ foreach ($fetchedEvents as $row) {
         $time = $row['time'];
         $pos = (int) $row['position'];
         $out_of = (int) $row['pos_out_of'];
+        $course = $row['course'];
         $posDecimal = $pos / $out_of;
         $seconds = time_to_secs($time);
         $totalRunTime += $seconds;
@@ -268,6 +269,7 @@ foreach ($fetchedEvents as $row) {
             'seconds' => $seconds,
             'position' => $pos,
             'pos_out_of' => $out_of,
+            'course' => $course,
             'pos_decimal' => $posDecimal,
             'is_overall_running_pb' => $overall['time']['is_best'],
             'is_overall_running_pw' => $overall['time']['is_worst'],
@@ -405,6 +407,7 @@ foreach ($park_data as $park => &$parkData) {
                             $seconds = $row['seconds'];
                             $pos = $row['position'];
                             $out_of = $row['pos_out_of'];
+                            $course = $row['course'];
                             $posDecimal = $row['pos_decimal'];
                             $ispb = $row['is_overall_running_pb'];
                             $ispw = $row['is_overall_running_pw'];
@@ -425,7 +428,7 @@ foreach ($park_data as $park => &$parkData) {
                             echo "<tr date='$date' onclick='showRunWindow($onClick)' park='$park' class='$streak_lost'>";
                             echo "<td>$runNum$special</td>";
                             echo "<td>$date</td>";
-                            echo "<td class='$park'>$park</td>";
+                            echo "<td class='$park'>$park<sub>$course</sub></td>";
                             switch ($pk) {
                                 case ($overall['time']['bestPk']):
                                     $time_class = "big-green";
