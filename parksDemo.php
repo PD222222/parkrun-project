@@ -7,9 +7,9 @@ $result = $conn->query($sql);
 $parkColours = [];
 echo "<style>";
 while ($row = $result->fetch_assoc()) {
-    $name = $row['name'];
-    $col1 = $row['colour'];
-    $col2 = $row['colour2'];
+    $name = $row["name"];
+    $col1 = $row["colour"];
+    $col2 = $row["colour2"];
     echo ".$name{";
     echo "background-color: $col1 !important;";
     echo "color: $col2 !important;";
