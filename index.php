@@ -731,7 +731,7 @@ foreach ($park_data as $park => &$parkData) {
         <div class="divisor">
             <div class="challenges">
                 <h3>Challenges</h3>
-                <p class="challenge-title" style="margin-top:0px;">Stopwatch bingo</p>
+                <p class="challenge-title" style="margin-top:0;">Stopwatch bingo</p>
                 <p class="challenge-desc">Get all of the seconds from 00 to 59 in your parkrun finish time</p>
                 <?php
                 $barCompleted = count(array_filter($stopwatchBingo, function ($x) {
@@ -1182,20 +1182,8 @@ foreach ($park_data as $park => &$parkData) {
         <div id="footer-left"></div>
         <div id="footer-mid"></div>
         <div id="footer-right">
-            <?php
-            $remote = trim((string) shell_exec(
-                'git -C ' . escapeshellarg(__DIR__) . ' remote get-url origin'
-            ));
-
-            // Handles git@github.com:user/repo.git, ssh://git@github.com/user/repo.git
-            // and https://github.com/user/repo.git
-            if (preg_match('#github\.com[:/](.+?)(?:\.git)?/?$#', $remote, $m)) {
-                $url = 'https://github.com/' . $m[1];
-                echo '<a class="image-link" href="' . htmlspecialchars($url) . '">'
-                    . '<img src="assets/github-logo.svg" alt="View on GitHub" width="32" height="32">'
-                    . 'View on Github</a>';
-            }
-            ?>
+            <a class="image-link" href="https://github.com/PD222222/parkrun-project">
+                <img src="assets/github-logo.svg" width="32" height="32">View on GitHub</a>
         </div>
     </footer>
 </body>
