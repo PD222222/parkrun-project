@@ -341,7 +341,6 @@ foreach ($park_data as $park => &$parkData) {
     }
 }
 
-
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -535,7 +534,7 @@ foreach ($park_data as $park => &$parkData) {
                     </table>
                 </div>
                 <br>
-                <div class="individual-parks">
+                <div id="individual-parks">
                     <?php
                     foreach ($park_data as $park => $row) {
                         ?>
@@ -580,7 +579,6 @@ foreach ($park_data as $park => &$parkData) {
                     }
                     ?>
                 </div>
-
             </div>
             <div class="hints-box column">
                 <h3>Hints:</h3>
@@ -680,7 +678,6 @@ foreach ($park_data as $park => &$parkData) {
                             } ?>
                         </tr>
                     </thead>
-
                     <tbody>
                         <?php
                         $rangeTableMaxRunCountOverall = 0;
@@ -722,7 +719,6 @@ foreach ($park_data as $park => &$parkData) {
                                 //cell should be blank if no runs
                                 echo "<td class='range-cell park-col'>" . ($parkCount > 0 ? $parkCount : "") . "</td>";
                             }
-
                             echo "</tr>";
                         }
                         ?>
@@ -983,7 +979,6 @@ foreach ($park_data as $park => &$parkData) {
                         }
                         result.push(min);
                     }
-
                     return result;
                 }
 
@@ -1002,7 +997,6 @@ foreach ($park_data as $park => &$parkData) {
             }
 
             foreach ($graphedParks as $graphingPark):
-
                 $runs2 = [];
                 foreach ($events as $run) {
                     if ($run['type'] == 'run' && ($graphingPark == 'All' || $run['park'] == $graphingPark)) {
@@ -1012,7 +1006,6 @@ foreach ($park_data as $park => &$parkData) {
 
                 $plotData = [];
                 foreach ($runs2 as $run) {
-
                     $plotData['x'][] = DateTime::createFromFormat('d/m/Y', $run['date'])->format('Y-m-d');
                     $plotData['y'][] = $run['seconds'];
                     $plotData['type'] = 'scatter';
@@ -1052,7 +1045,6 @@ foreach ($park_data as $park => &$parkData) {
                     $prevDate = $run['date'];
                 }
 
-
                 // Add the last range using the actual last run's date
                 $lastDate = $runs2[array_key_last($runs2)]['date'];
                 if ($currentPark !== null && $startDate !== null) {
@@ -1073,11 +1065,9 @@ foreach ($park_data as $park => &$parkData) {
                 }
 
                 $jsonBackgrounds = json_encode($backgrounds);
-
                 ?>
 
                 <div id="graph<?= $graphingPark ?>" style="width: 100%; height: 600px;"></div>
-
                 <script>
                     var plotData = <?php echo $jsonPlotData; ?>;
                     plotData.forEach(trace => {
@@ -1186,9 +1176,28 @@ foreach ($park_data as $park => &$parkData) {
                     Plotly.newPlot('graph<?= $graphingPark ?>', plotWithAverage, layout);
                 </script>
             <?php endforeach; ?>
-
         </div>
     </main>
+    <footer>
+        <div id="footer-left"></div>
+        <div id="footer-mid"></div>
+        <div id="footer-right">
+            <?php
+            $remote = trim((string) shell_exec(
+                'git -C ' . escapeshellarg(__DIR__) . ' remote get-url origin'
+            ));
+
+            // Handles git@github.com:user/repo.git, ssh://git@github.com/user/repo.git
+            // and https://github.com/user/repo.git
+            if (preg_match('#github\.com[:/](.+?)(?:\.git)?/?$#', $remote, $m)) {
+                $url = 'https://github.com/' . $m[1];
+                echo '<a class="image-link" href="' . htmlspecialchars($url) . '">'
+                    . '<img src="assets/github-logo.svg" alt="View on GitHub" width="32" height="32">'
+                    . 'View on Github</a>';
+            }
+            ?>
+        </div>
+    </footer>
 </body>
 <script>
     function toOrdinal(n) {
@@ -1291,9 +1300,7 @@ foreach ($park_data as $park => &$parkData) {
             selectedPark = "";
             filterRunsByPark();
         }
-
     })
-
 </script>
 
 </html>
