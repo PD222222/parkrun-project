@@ -2,7 +2,7 @@
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
-require_once 'config.php';
+require_once "config.php";
 
 function isPostSet($key)
 {
