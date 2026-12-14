@@ -1,28 +1,28 @@
 <?php
-include "setup.php";
+require_once "setup.php";
 
-function check_bw(?float $best, ?float $worst, ?int $bestPk, ?int $worstPk, float $value, int $pk): array
+function check_if_best_or_worst(?float $best, ?float $worst, ?int $bestPk, ?int $worstPk, float $value, int $pk): array
 {
-    $isb = false;
-    $isw = false;
+    $isBest = false;
+    $isWorst = false;
 
     if ($best === null || $value < $best) {
         $best = $value;
         $bestPk = $pk;
-        $isb = true;
+        $isBest = true;
     }
 
     if ($worst === null || $value > $worst) {
         $worst = $value;
         $worstPk = $pk;
-        $isw = true;
+        $isWorst = true;
     }
 
     return [
         "best" => $best,
         "worst" => $worst,
-        "is_best" => $isb,
-        "is_worst" => $isw,
+        "is_best" => $isBest,
+        "is_worst" => $isWorst,
         "bestPk" => $bestPk,
         "worstPk" => $worstPk
     ];
@@ -95,21 +95,21 @@ foreach (str_split("abcdefghijklmnopqrstuvwy") as $char) {
 }
 
 $parkColours = [];
-echo "<style>";
+$parkCSS = "<style>";
 while ($row = $result->fetch_assoc()) {
     $name = $row["name"];
     $colour1 = $row["colour"];
     $colour2 = $row["colour2"];
-    echo ".$name{";
-    echo "background-color: $colour1 !important;";
-    echo "color: $colour2 !important;";
-    echo "}";
+    $ParkCSS .= ".$name{";
+    $ParkCSS .= "background-color: $colour1 !important;";
+    $ParkCSS .= "color: $colour2 !important;";
+    $ParkCSS .= "}";
     $parkColours[$name] = [$colour1, $colour2];
     $fullName = $row["full_name"];
     $firstChar = substr($fullName, 0, 1);
     $alphabeteer[$firstChar][] = $fullName;
 }
-echo "</style>";
+$ParkCSS .= "</style>";
 
 // $sql = "SELECT pk, date, time, park, position, pos_out_of FROM runs ORDER BY date";
 
@@ -244,12 +244,12 @@ foreach ($fetchedEvents as $row) {
         }
 
         // update overall best/worst
-        $overall["time"] = check_bw($overall["time"]["best"], $overall["time"]["worst"], $overall["time"]["bestPk"], $overall["time"]["worstPk"], $seconds, $pk);
-        $overall["pos"] = check_bw($overall["pos"]["best"], $overall["pos"]["worst"], $overall["pos"]["bestPk"], $overall["pos"]["worstPk"], $decimalPosition, $pk);
+        $overall["time"] = check_if_best_or_worst($overall["time"]["best"], $overall["time"]["worst"], $overall["time"]["bestPk"], $overall["time"]["worstPk"], $seconds, $pk);
+        $overall["pos"] = check_if_best_or_worst($overall["pos"]["best"], $overall["pos"]["worst"], $overall["pos"]["bestPk"], $overall["pos"]["worstPk"], $decimalPosition, $pk);
 
         // update park best/worst
-        $park_data[$park]["time"] = check_bw($park_data[$park]["time"]["best"], $park_data[$park]["time"]["worst"], $park_data[$park]["time"]["bestPk"], $park_data[$park]["time"]["worstPk"], $seconds, $pk);
-        $park_data[$park]["pos"] = check_bw($park_data[$park]["pos"]["best"], $park_data[$park]["pos"]["worst"], $park_data[$park]["pos"]["bestPk"], $park_data[$park]["pos"]["worstPk"], $decimalPosition, $pk);
+        $park_data[$park]["time"] = check_if_best_or_worst($park_data[$park]["time"]["best"], $park_data[$park]["time"]["worst"], $park_data[$park]["time"]["bestPk"], $park_data[$park]["time"]["worstPk"], $seconds, $pk);
+        $park_data[$park]["pos"] = check_if_best_or_worst($park_data[$park]["pos"]["best"], $park_data[$park]["pos"]["worst"], $park_data[$park]["pos"]["bestPk"], $park_data[$park]["pos"]["worstPk"], $decimalPosition, $pk);
 
         if (in_array($runNumberOverall, $milestonesClassic)) {
             $milestoneAchievesClassic[$runNumberOverall] = $date;
@@ -292,7 +292,7 @@ foreach ($fetchedEvents as $row) {
 $runNumberOverall -= 1; // to make sure that addition at the end of the loop doesn't add an extra.
 $averageTimeOverall = $totalRunTime / $runNumberOverall;
 
-function rankByKey(array &$data, string $keyName, string $newKey, bool $descending = true): array
+function rank_by_key(array &$data, string $keyName, string $newKey, bool $descending = true): array
 {
     // extract values for ranking
     $values = [];
@@ -326,11 +326,34 @@ function rankByKey(array &$data, string $keyName, string $newKey, bool $descendi
     return $data;
 }
 
-rankByKey($events, "seconds", "time_rank_overall", false);
-rankByKey($events, "pos_decimal", "pos_rank_overall", false);
+function get_saturday_from_now($n, $ranToday)
+{
+    $date = new DateTime();
+    if ($ranToday) {
+        $n += 1;
+    }
+
+    // Find the next Saturday (or today if today is Saturday)
+    if ($date->format("w") != 6) {
+        $date->modify("next Saturday");
+    }
+
+    // If n is 0, return this Saturday
+    if ($n === 0) {
+        return $date->format("d/m/Y");
+    }
+
+    // Otherwise, add (n - 1) more weeks
+    $date->modify("+" . ($n - 1) . " weeks");
+
+    return $date->format("d/m/Y");
+}
+
+rank_by_key($events, "seconds", "time_rank_overall", false);
+rank_by_key($events, "pos_decimal", "pos_rank_overall", false);
 foreach ($park_data as $park => &$parkData) {
-    rankByKey($parkData["runs"], "seconds", "time_rank_parkly", false);
-    rankByKey($parkData["runs"], "pos_decimal", "pos_rank_parkly", false);
+    rank_by_key($parkData["runs"], "seconds", "time_rank_parkly", false);
+    rank_by_key($parkData["runs"], "pos_decimal", "pos_rank_parkly", false);
     foreach ($parkData["runs"] as $pk => $run) {
         $events[$pk]["time_rank_parkly"] = $run["time_rank_parkly"];
         $events[$pk]["pos_rank_parkly"] = $run["pos_rank_parkly"];
@@ -347,6 +370,7 @@ foreach ($park_data as $park => &$parkData) {
     <title>Parkruns</title>
     <link rel="stylesheet" href="style.css">
     <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <?php echo $parkCSS ?>
 </head>
 
 <body>
@@ -468,7 +492,7 @@ foreach ($park_data as $park => &$parkData) {
                             echo "<tr>";
                             echo "<td>$special</td>";
                             echo "<td>$date</td>";
-                            echo "<td class='$park' class='$streak_lost'>$park</td>";
+                            echo "<td class='$park $streak_lost'>$park</td>";
                             echo "<td colspan=6><b>Volunteered As: </b>$role</td></tr>";
                         }
                     }
@@ -791,28 +815,7 @@ foreach ($park_data as $park => &$parkData) {
             <div class="milestones column">
                 <h3>Milestones</h3>
                 <?php
-                function getSaturdayFromNow($n, $ranToday)
-                {
-                    $date = new DateTime();
-                    if ($ranToday) {
-                        $n += 1;
-                    }
 
-                    // Find the next Saturday (or today if today is Saturday)
-                    if ($date->format("w") != 6) {
-                        $date->modify("next Saturday");
-                    }
-
-                    // If n is 0, return this Saturday
-                    if ($n === 0) {
-                        return $date->format("Y-m-d");
-                    }
-
-                    // Otherwise, add (n - 1) more weeks
-                    $date->modify("+" . ($n - 1) . " weeks");
-
-                    return $date->format("d/m/Y");
-                }
 
                 $ranToday = false;
                 if ($latestRunDate->format("Y-m-d") === (new DateTime)->format("Y-m-d")) {
@@ -837,7 +840,7 @@ foreach ($park_data as $park => &$parkData) {
                         echo "<label for='milestone-bar-$milestone'>$milestone runs</label>";
                         if ($percentage < 100) {
                             $needed = $milestone - $runNumberOverall;
-                            $estimatedDate = getSaturdayFromNow($needed, $ranToday);
+                            $estimatedDate = get_saturday_from_now($needed, $ranToday);
                             echo "<p>Estimated: $estimatedDate</p>";
                         } else {
                             $achieved = $milestoneAchievesClassic[$milestone];
@@ -862,10 +865,10 @@ foreach ($park_data as $park => &$parkData) {
                         echo "<label for='milestone-bar-$milestone'>$milestone runs</label>";
                         if ($percentage < 100) {
                             $needed = $milestone - $runNumberOverall;
-                            $estimatedDate = getSaturdayFromNow($needed, $ranToday);
+                            $estimatedDate = get_saturday_from_now($needed, $ranToday);
                             echo "<p>Estimated: $estimatedDate</p>";
                         } else {
-                            $achieved = $milestoneAchievesClassic[$milestone];
+                            $achieved = $milestoneAchievesNew[$milestone];
                             echo "<p>Achieved: $achieved</p>";
                         }
                         echo "</div>";
@@ -1151,109 +1154,109 @@ foreach ($park_data as $park => &$parkData) {
                 <img src="assets/github-logo.svg" width="32" height="32">View on GitHub</a>
         </div>
     </footer>
-</body>
-<script>
-    function toOrdinal(n) {
-        const s = ["th", "st", "nd", "rd"];
-        const v = n % 100;
-        return n + (s[(v - 20) % 10] || s[v] || s[0]);
-    }
+    <script>
+        function toOrdinal(n) {
+            const s = ["th", "st", "nd", "rd"];
+            const v = n % 100;
+            return n + (s[(v - 20) % 10] || s[v] || s[0]);
+        }
 
-    document.querySelectorAll("tr.date-highlighter[date]").forEach(row => {
-        row.addEventListener("mouseenter", () => {
-            const date = row.getAttribute("date");
+        document.querySelectorAll("tr.date-highlighter[date]").forEach(row => {
+            row.addEventListener("mouseenter", () => {
+                const date = row.getAttribute("date");
 
-            // Clear all highlights first
-            document.querySelectorAll("table#main-table tr[date]").forEach(r => {
-                r.classList.remove("highlight");
+                // Clear all highlights first
+                document.querySelectorAll("table#main-table tr[date]").forEach(r => {
+                    r.classList.remove("highlight");
+                });
+
+                // Highlight only matching rows
+                document.querySelectorAll(`table#main-table tr[date="${date}"]`).forEach(r => {
+                    r.classList.add("highlight");
+                });
             });
 
-            // Highlight only matching rows
-            document.querySelectorAll(`table#main-table tr[date="${date}"]`).forEach(r => {
-                r.classList.add("highlight");
+            row.addEventListener("mouseleave", () => {
+                const date = row.getAttribute("date");
+                document.querySelectorAll(`table#main-table tr[date="${date}"]`).forEach(r => {
+                    r.classList.remove("highlight");
+                });
             });
         });
 
-        row.addEventListener("mouseleave", () => {
-            const date = row.getAttribute("date");
-            document.querySelectorAll(`table#main-table tr[date="${date}"]`).forEach(r => {
-                r.classList.remove("highlight");
-            });
+        const rangeTableMaxRunCountOverall = <?= $rangeTableMaxRunCountOverall ?>;
+        const rangeTableMaxRunCountParks = <?= $rangeTableMaxRunCountParks ?>;
+
+        document.querySelectorAll('.range-cell.overall-col').forEach(element => {
+            var colPart = 255 - (element.textContent / rangeTableMaxRunCountOverall) * 255;
+            element.style.backgroundColor = `rgb(${colPart}, 255, ${colPart})`;
         });
-    });
+        document.querySelectorAll('.range-cell.park-col').forEach(element => {
+            var colPart = 255 - (element.textContent / rangeTableMaxRunCountParks) * 255;
+            element.style.backgroundColor = `rgb(${colPart}, 255, ${colPart})`;
+        });
 
-    const rangeTableMaxRunCountOverall = <?= $rangeTableMaxRunCountOverall ?>;
-    const rangeTableMaxRunCountParks = <?= $rangeTableMaxRunCountParks ?>;
-
-    document.querySelectorAll('.range-cell.overall-col').forEach(element => {
-        var colPart = 255 - (element.textContent / rangeTableMaxRunCountOverall) * 255;
-        element.style.backgroundColor = `rgb(${colPart}, 255, ${colPart})`;
-    });
-    document.querySelectorAll('.range-cell.park-col').forEach(element => {
-        var colPart = 255 - (element.textContent / rangeTableMaxRunCountParks) * 255;
-        element.style.backgroundColor = `rgb(${colPart}, 255, ${colPart})`;
-    });
-
-    function showRunWindow(runData) {
-        document.getElementById('runWindow').classList.add('active');
-        document.getElementById('run-title').textContent = runData['park'] + " " + runData['date'];
-        document.getElementById('run-time').textContent = runData['time'];
-        document.getElementById('run-position').textContent = `${runData['position']} out of ${runData['pos_out_of']} (${(runData['pos_decimal'] * 100).toFixed(1)}%)`
-        document.getElementById('run-park').textContent = runData['park'];
-        document.getElementById('run-parkly-num').textContent = `${toOrdinal(runData['run_num_park'])} run in this park.`;
-        document.getElementById('run-parkly-time-rank').textContent = `${toOrdinal(runData['time_rank_parkly'])} fastest run in this park.`;
-        document.getElementById('run-parkly-pos-rank').textContent = `${toOrdinal(runData['pos_rank_parkly'])} best position in this park.`;
-        document.getElementById('run-overall-num').textContent = `${toOrdinal(runData['run_num_overall'])} run.`;
-        document.getElementById('run-overall-time-rank').textContent = `${toOrdinal(runData['time_rank_overall'])} fastest run.`;
-        document.getElementById('run-overall-pos-rank').textContent = `${toOrdinal(runData['pos_rank_overall'])} best position.`;
-        document.getElementById('run-overall-pb-diff').textContent = `${runData['overall_diff_pb']} off overall PB`;
-        document.getElementById('run-parkly-pb-diff').textContent = `${runData['park_diff_pb']} off PB for this park.`;
-    }
-
-    // close when clicking outside the content
-    document.getElementById('runWindow').addEventListener('click', (e) => {
-        if (e.target.id === 'runWindow') {
-            document.getElementById('runWindow').classList.remove('active');
+        function showRunWindow(runData) {
+            document.getElementById('runWindow').classList.add('active');
+            document.getElementById('run-title').textContent = runData['park'] + " " + runData['date'];
+            document.getElementById('run-time').textContent = runData['time'];
+            document.getElementById('run-position').textContent = `${runData['position']} out of ${runData['pos_out_of']} (${(runData['pos_decimal'] * 100).toFixed(1)}%)`
+            document.getElementById('run-park').textContent = runData['park'];
+            document.getElementById('run-parkly-num').textContent = `${toOrdinal(runData['run_num_park'])} run in this park.`;
+            document.getElementById('run-parkly-time-rank').textContent = `${toOrdinal(runData['time_rank_parkly'])} fastest run in this park.`;
+            document.getElementById('run-parkly-pos-rank').textContent = `${toOrdinal(runData['pos_rank_parkly'])} best position in this park.`;
+            document.getElementById('run-overall-num').textContent = `${toOrdinal(runData['run_num_overall'])} run.`;
+            document.getElementById('run-overall-time-rank').textContent = `${toOrdinal(runData['time_rank_overall'])} fastest run.`;
+            document.getElementById('run-overall-pos-rank').textContent = `${toOrdinal(runData['pos_rank_overall'])} best position.`;
+            document.getElementById('run-overall-pb-diff').textContent = `${runData['overall_diff_pb']} off overall PB`;
+            document.getElementById('run-parkly-pb-diff').textContent = `${runData['park_diff_pb']} off PB for this park.`;
         }
-    });
 
-    var selectedPark = "";
-    function filterRunsByPark() {
-        if (selectedPark == "") {
-            document.querySelectorAll('table#main-table tbody tr').forEach(row => {
-                row.style.display = "";
-            })
-        } else {
-            document.querySelectorAll('table#main-table tbody tr').forEach(row => {
-                rowPark = row.getAttribute("park");
-                if (rowPark == selectedPark) {
-                    row.style.display = "";
-                } else {
-                    row.style.display = "none";
-                }
-            })
-        }
-    }
-
-    document.querySelectorAll('.park-selector').forEach(element => {
-        element.addEventListener("click", () => {
-            const park = element.getAttribute("park");
-            if (selectedPark == park) {
-                selectedPark = "";
-            } else {
-                selectedPark = park;
+        // close when clicking outside the content
+        document.getElementById('runWindow').addEventListener('click', (e) => {
+            if (e.target.id === 'runWindow') {
+                document.getElementById('runWindow').classList.remove('active');
             }
-            filterRunsByPark();
-        })
-    });
-    document.addEventListener("click", (event) => {
-        if (!event.target.closest(".park-selector")
-            && !event.target.closest("#main-table")
-            && !event.target.closest("#runWindow")) {
-            selectedPark = "";
-            filterRunsByPark();
+        });
+
+        var selectedPark = "";
+        function filterRunsByPark() {
+            if (selectedPark == "") {
+                document.querySelectorAll('table#main-table tbody tr').forEach(row => {
+                    row.style.display = "";
+                })
+            } else {
+                document.querySelectorAll('table#main-table tbody tr').forEach(row => {
+                    let rowPark = row.getAttribute("park");
+                    if (rowPark == selectedPark) {
+                        row.style.display = "";
+                    } else {
+                        row.style.display = "none";
+                    }
+                })
+            }
         }
-    })
-</script>
+
+        document.querySelectorAll('.park-selector').forEach(element => {
+            element.addEventListener("click", () => {
+                const park = element.getAttribute("park");
+                if (selectedPark == park) {
+                    selectedPark = "";
+                } else {
+                    selectedPark = park;
+                }
+                filterRunsByPark();
+            })
+        });
+        document.addEventListener("click", (event) => {
+            if (!event.target.closest(".park-selector")
+                && !event.target.closest("#main-table")
+                && !event.target.closest("#runWindow")) {
+                selectedPark = "";
+                filterRunsByPark();
+            }
+        })
+    </script>
+</body>
 
 </html>
