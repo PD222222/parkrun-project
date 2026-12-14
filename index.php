@@ -450,7 +450,12 @@ foreach ($park_data as $park => &$parkData) {
                             echo "<tr date='$date' onclick='showRunWindow($onClick)' park='$park' class='$streak_lost'>";
                             echo "<td>$runNum$special</td>";
                             echo "<td>$date</td>";
-                            echo "<td class='$park'>$park<sub>$course</sub></td>";
+                            if ($course) {
+                                echo "<td class='$park'>$park<sub>$course</sub></td>";
+                            } else {
+                                echo "<td class='$park'>$park</td>";
+                            }
+
                             switch ($pk) {
                                 case ($overall["time"]["bestPk"]):
                                     $time_class = "big-green";
@@ -1104,7 +1109,7 @@ foreach ($park_data as $park => &$parkData) {
                     }));
 
                     var layout = {
-                        title: '<?= $graphingPark ?>: Time per Run Over Time',
+                        title: '<?= json_encode($graphingPark) ?>: Time per Run Over Time',
                         xaxis: { title: 'Date', type: 'date' },
                         yaxis: {
                             title: 'Time (mm:ss)',
