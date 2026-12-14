@@ -100,31 +100,35 @@ while ($row = $result->fetch_assoc()) {
     $name = $row["name"];
     $colour1 = $row["colour"];
     $colour2 = $row["colour2"];
-    $ParkCSS .= ".$name{";
-    $ParkCSS .= "background-color: $colour1 !important;";
-    $ParkCSS .= "color: $colour2 !important;";
-    $ParkCSS .= "}";
+    $parkCSS .= ".$name{";
+    $parkCSS .= "background-color: $colour1 !important;";
+    $parkCSS .= "color: $colour2 !important;";
+    $parkCSS .= "}";
     $parkColours[$name] = [$colour1, $colour2];
     $fullName = $row["full_name"];
     $firstChar = substr($fullName, 0, 1);
     $alphabeteer[$firstChar][] = $fullName;
 }
-$ParkCSS .= "</style>";
+$parkCSS .= "</style>";
 
 // $sql = "SELECT pk, date, time, park, position, pos_out_of FROM runs ORDER BY date";
 
 $runners = ["paddi" => 10632350];
 $whoRan = "paddi";
-$sql = "SELECT pk, date, time, park, position, pos_out_of, course FROM runs WHERE runner='" . $runners[$whoRan] . "' ORDER BY date";
-$result = $conn->query($sql);
+$sql = $conn->prepare("SELECT pk, date, time, park, position, pos_out_of, course FROM runs WHERE runner=? ORDER BY date");
+$sql->bind_param("s", $runners[$whoRan]);
+$sql->execute();
+$result = $sql->get_result();
 
 $fetchedEvents = [];
 while ($row = $result->fetch_assoc()) {
     $fetchedEvents[] = $row;
 }
 
-$sql = "SELECT pk, date, role, park FROM volunteers WHERE runner='" . $runners[$whoRan] . "' ORDER BY date";
-$result = $conn->query($sql);
+$sql = $conn->prepare("SELECT pk, date, role, park FROM volunteers WHERE runner=? ORDER BY date");
+$sql->bind_param("s", $runners[$whoRan]);
+$sql->execute();
+$result = $sql->get_result();
 while ($row = $result->fetch_assoc()) {
     $fetchedEvents[] = $row;
 }
