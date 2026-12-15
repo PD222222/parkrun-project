@@ -374,6 +374,12 @@ foreach ($park_data as $park => &$parkData) {
     <title>Parkruns</title>
     <link rel="stylesheet" href="style.css">
     <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <script src="js/utility.js"></script>
+    <script src="js/run-window.js" defer></script>
+    <script src="js/table-filter.js" defer></script>
+    <script src="js/milestones.js" defer></script>
+    <script src="js/table-highlight.js" defer></script>
+    <script src="js/time-range-colouring.js" defer></script>
     <?php echo $parkCSS ?>
 </head>
 
@@ -889,26 +895,6 @@ foreach ($park_data as $park => &$parkData) {
                     }
                     ?>
                 </div>
-                <script>
-                    var milestoneSwitch = document.getElementById("milestone-switch");
-                    var classicMilestones = document.getElementById("classic-milestones");
-                    var newMilestones = document.getElementById("new-milestones");
-                    var milestoneLabel = document.getElementById("milestone-switch-label");
-
-                    milestoneSwitch.addEventListener("change", function () {
-                        if (this.checked) {
-                            console.log("Checkbox is checked..");
-                            classicMilestones.hidden = false;
-                            newMilestones.hidden = true;
-                            milestoneLabel.innerText = "Classic";
-                        } else {
-                            console.log("Checkbox is not checked..");
-                            classicMilestones.hidden = true;
-                            newMilestones.hidden = false;
-                            milestoneLabel.innerText = "New";
-                        }
-                    });
-                </script>
             </div>
         </div>
         <div id="runWindow">
@@ -935,43 +921,6 @@ foreach ($park_data as $park => &$parkData) {
         <hr id="graphs">
         <h2>Graphs</h2>
         <div>
-            <script>
-                function secondsToHMS(seconds) {
-                    const h = Math.floor(seconds / 3600);
-                    const m = Math.floor((seconds % 3600) / 60);
-                    return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
-                }
-
-                function calculateCumulativeAverage(arr) {
-                    const result = [];
-                    let sum = 0;
-
-                    for (let i = 0; i < arr.length; i++) {
-                        sum += arr[i];
-                        result.push(sum / (i + 1));
-                    }
-
-                    return result;
-                }
-                function calculateCumulativeMin(arr) {
-                    const result = [];
-                    let min = 7200;
-
-                    for (let i = 0; i < arr.length; i++) {
-                        if (arr[i] < min) {
-                            min = arr[i];
-                        }
-                        result.push(min);
-                    }
-                    return result;
-                }
-
-                function secondsToMMSS(seconds) {
-                    const m = Math.floor(seconds / 60);
-                    const s = Math.floor(seconds % 60);
-                    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
-                }
-            </script>
             <?php
             $graphedParks = ["All"];
             foreach ($park_data as $park => $parkData2) {
@@ -1164,107 +1113,9 @@ foreach ($park_data as $park => &$parkData) {
         </div>
     </footer>
     <script>
-        function toOrdinal(n) {
-            const s = ["th", "st", "nd", "rd"];
-            const v = n % 100;
-            return n + (s[(v - 20) % 10] || s[v] || s[0]);
-        }
-
-        document.querySelectorAll("tr.date-highlighter[date]").forEach(row => {
-            row.addEventListener("mouseenter", () => {
-                const date = row.getAttribute("date");
-
-                // Clear all highlights first
-                document.querySelectorAll("table#main-table tr[date]").forEach(r => {
-                    r.classList.remove("highlight");
-                });
-
-                // Highlight only matching rows
-                document.querySelectorAll(`table#main-table tr[date="${date}"]`).forEach(r => {
-                    r.classList.add("highlight");
-                });
-            });
-
-            row.addEventListener("mouseleave", () => {
-                const date = row.getAttribute("date");
-                document.querySelectorAll(`table#main-table tr[date="${date}"]`).forEach(r => {
-                    r.classList.remove("highlight");
-                });
-            });
-        });
-
         const rangeTableMaxRunCountOverall = <?= $rangeTableMaxRunCountOverall ?>;
         const rangeTableMaxRunCountParks = <?= $rangeTableMaxRunCountParks ?>;
 
-        document.querySelectorAll('.range-cell.overall-col').forEach(element => {
-            var colPart = 255 - (element.textContent / rangeTableMaxRunCountOverall) * 255;
-            element.style.backgroundColor = `rgb(${colPart}, 255, ${colPart})`;
-        });
-        document.querySelectorAll('.range-cell.park-col').forEach(element => {
-            var colPart = 255 - (element.textContent / rangeTableMaxRunCountParks) * 255;
-            element.style.backgroundColor = `rgb(${colPart}, 255, ${colPart})`;
-        });
-
-        function showRunWindow(runData) {
-            document.getElementById('runWindow').classList.add('active');
-            document.getElementById('run-title').textContent = runData['park'] + " " + runData['date'];
-            document.getElementById('run-time').textContent = runData['time'];
-            document.getElementById('run-position').textContent = `${runData['position']} out of ${runData['pos_out_of']} (${(runData['pos_decimal'] * 100).toFixed(1)}%)`
-            document.getElementById('run-park').textContent = runData['park'];
-            document.getElementById('run-parkly-num').textContent = `${toOrdinal(runData['run_num_park'])} run in this park.`;
-            document.getElementById('run-parkly-time-rank').textContent = `${toOrdinal(runData['time_rank_parkly'])} fastest run in this park.`;
-            document.getElementById('run-parkly-pos-rank').textContent = `${toOrdinal(runData['pos_rank_parkly'])} best position in this park.`;
-            document.getElementById('run-overall-num').textContent = `${toOrdinal(runData['run_num_overall'])} run.`;
-            document.getElementById('run-overall-time-rank').textContent = `${toOrdinal(runData['time_rank_overall'])} fastest run.`;
-            document.getElementById('run-overall-pos-rank').textContent = `${toOrdinal(runData['pos_rank_overall'])} best position.`;
-            document.getElementById('run-overall-pb-diff').textContent = `${runData['overall_diff_pb']} off overall PB`;
-            document.getElementById('run-parkly-pb-diff').textContent = `${runData['park_diff_pb']} off PB for this park.`;
-        }
-
-        // close when clicking outside the content
-        document.getElementById('runWindow').addEventListener('click', (e) => {
-            if (e.target.id === 'runWindow') {
-                document.getElementById('runWindow').classList.remove('active');
-            }
-        });
-
-        var selectedPark = "";
-        function filterRunsByPark() {
-            if (selectedPark == "") {
-                document.querySelectorAll('table#main-table tbody tr').forEach(row => {
-                    row.style.display = "";
-                })
-            } else {
-                document.querySelectorAll('table#main-table tbody tr').forEach(row => {
-                    let rowPark = row.getAttribute("park");
-                    if (rowPark == selectedPark) {
-                        row.style.display = "";
-                    } else {
-                        row.style.display = "none";
-                    }
-                })
-            }
-        }
-
-        document.querySelectorAll('.park-selector').forEach(element => {
-            element.addEventListener("click", () => {
-                const park = element.getAttribute("park");
-                if (selectedPark == park) {
-                    selectedPark = "";
-                } else {
-                    selectedPark = park;
-                }
-                filterRunsByPark();
-            })
-        });
-        document.addEventListener("click", (event) => {
-            if (!event.target.closest(".park-selector")
-                && !event.target.closest("#main-table")
-                && !event.target.closest("#runWindow")) {
-                selectedPark = "";
-                filterRunsByPark();
-            }
-        })
     </script>
 </body>
 
