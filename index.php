@@ -68,7 +68,7 @@ function avgerage_of_column($array, $column)
     return $average;
 }
 
-function gap_in_dates(string|DateTime $date1, string|DateTime $date2)
+function gap_in_dates(string|DateTime $date1, string|DateTime $date2): int
 {
     // Convert strings to DateTime objects
     if (gettype($date1) == "string") {
@@ -138,7 +138,7 @@ $events = [];
 $park_data = [];
 $overall = [
     "time" => ["best" => null, "worst" => null, "bestPk" => null, "worstPk" => null],
-    "pos" => ["best" => null, "worst" => null, "bestPk" => null, "worstPk" => null],
+    "position" => ["best" => null, "worst" => null, "bestPk" => null, "worstPk" => null],
 ];
 $streak = [];
 $longestStreak = [];
@@ -242,18 +242,18 @@ foreach ($fetchedEvents as $row) {
         if (!isset($park_data[$park])) {
             $park_data[$park] = [
                 "time" => ["best" => null, "worst" => null, "bestPk" => null, "worstPk" => null],
-                "pos" => ["best" => null, "worst" => null, "bestPk" => null, "worstPk" => null],
+                "position" => ["best" => null, "worst" => null, "bestPk" => null, "worstPk" => null],
                 "runs" => []
             ];
         }
 
         // update overall best/worst
         $overall["time"] = check_if_best_or_worst($overall["time"]["best"], $overall["time"]["worst"], $overall["time"]["bestPk"], $overall["time"]["worstPk"], $seconds, $pk);
-        $overall["pos"] = check_if_best_or_worst($overall["pos"]["best"], $overall["pos"]["worst"], $overall["pos"]["bestPk"], $overall["pos"]["worstPk"], $decimalPosition, $pk);
+        $overall["position"] = check_if_best_or_worst($overall["position"]["best"], $overall["position"]["worst"], $overall["position"]["bestPk"], $overall["position"]["worstPk"], $decimalPosition, $pk);
 
         // update park best/worst
         $park_data[$park]["time"] = check_if_best_or_worst($park_data[$park]["time"]["best"], $park_data[$park]["time"]["worst"], $park_data[$park]["time"]["bestPk"], $park_data[$park]["time"]["worstPk"], $seconds, $pk);
-        $park_data[$park]["pos"] = check_if_best_or_worst($park_data[$park]["pos"]["best"], $park_data[$park]["pos"]["worst"], $park_data[$park]["pos"]["bestPk"], $park_data[$park]["pos"]["worstPk"], $decimalPosition, $pk);
+        $park_data[$park]["position"] = check_if_best_or_worst($park_data[$park]["position"]["best"], $park_data[$park]["position"]["worst"], $park_data[$park]["position"]["bestPk"], $park_data[$park]["position"]["worstPk"], $decimalPosition, $pk);
 
         if (in_array($runNumberOverall, $milestonesClassic)) {
             $milestoneAchievesClassic[$runNumberOverall] = $date;
@@ -330,7 +330,7 @@ function rank_by_key(array &$data, string $keyName, string $newKey, bool $descen
     return $data;
 }
 
-function get_saturday_from_now($n, $ranToday)
+function get_saturday_from_now(int $n, bool $ranToday)
 {
     $date = new DateTime();
     if ($ranToday) {
@@ -362,6 +362,27 @@ foreach ($park_data as $park => &$parkData) {
         $events[$pk]["time_rank_parkly"] = $run["time_rank_parkly"];
         $events[$pk]["pos_rank_parkly"] = $run["pos_rank_parkly"];
     }
+}
+
+function highlightClass(int $pk, string $metric, $overall, $park_data, $park): string
+{
+    switch ($pk) {
+        case ($overall[$metric]["bestPk"]):
+            $class = "big-green";
+            break;
+        case ($overall[$metric]["worstPk"]):
+            $class = "big-red";
+            break;
+        case ($park_data[$park][$metric]["bestPk"]):
+            $class = "green";
+            break;
+        case ($park_data[$park][$metric]["worstPk"]):
+            $class = "red";
+            break;
+        default:
+            $class = "";
+    }
+    return $class;
 }
 
 ?>
@@ -463,34 +484,13 @@ foreach ($park_data as $park => &$parkData) {
                                 echo "<td class='$park'>$park</td>";
                             }
 
-                            function highlightClass(int $pk, string $metric, $overall, $park_data, $park): string
-                            {
-                                switch ($pk) {
-                                    case ($overall[$metric]["bestPk"]):
-                                        $class = "big-green";
-                                        break;
-                                    case ($overall[$metric]["worstPk"]):
-                                        $class = "big-red";
-                                        break;
-                                    case ($park_data[$park][$metric]["bestPk"]):
-                                        $class = "green";
-                                        break;
-                                    case ($park_data[$park][$metric]["worstPk"]):
-                                        $class = "red";
-                                        break;
-                                    default:
-                                        $class = "";
-                                }
-                                return $class;
-                            }
-
                             $time_class = highlightClass($pk, "time", $overall, $park_data, $park);
-                            $pos_class = highlightClass($pk, "pos", $overall, $park_data, $park);
+                            $position_class = highlightClass($pk, "position", $overall, $park_data, $park);
 
                             echo "<td class='$time_class'>" . format_time_as_mmss($time) . "</td>";
                             echo "<td>$position</td>";
                             echo "<td>$position_out_of</td>";
-                            echo "<td class='$pos_class'>" . position_to_percentile($decimalPosition) . "</td>";
+                            echo "<td class='$position_class'>" . position_to_percentile($decimalPosition) . "</td>";
                             echo "<td class='" . ($ispb ? "green" : "red") . " mid-cell'>" . ($ispb ? "✔" : "✖") . "</td>";
                             echo "<td class='" . ($ispw ? "green" : "red") . " mid-cell'>" . ($ispw ? "✔" : "✖") . "</td>";
                             echo "</tr>";
@@ -524,12 +524,12 @@ foreach ($park_data as $park => &$parkData) {
                                 echo "<td class='$park'>$park</td>" ?>
                             </tr>
 
-                            <?php $date = $events[$overall["pos"]["bestPk"]]["date"]; ?>
+                            <?php $date = $events[$overall["position"]["bestPk"]]["date"]; ?>
                             <tr date="<?= $date ?>" class="date-highlighter">
                                 <th scope="row">Best Position</th>
-                                <td><?= position_to_percentile($overall["pos"]["best"]) ?></td>
+                                <td><?= position_to_percentile($overall["position"]["best"]) ?></td>
                                 <td><?= $date ?></td>
-                                <?php $park = $events[$overall["pos"]["bestPk"]]["park"];
+                                <?php $park = $events[$overall["position"]["bestPk"]]["park"];
                                 echo "<td class='$park'>$park</td>" ?>
                             </tr>
 
@@ -542,12 +542,12 @@ foreach ($park_data as $park => &$parkData) {
                                 echo "<td class='$park'>$park</td>" ?>
                             </tr>
 
-                            <?php $date = $events[$overall["pos"]["worstPk"]]["date"]; ?>
+                            <?php $date = $events[$overall["position"]["worstPk"]]["date"]; ?>
                             <tr date="<?= $date ?>" class="date-highlighter">
                                 <th scope="row">Worst Position</th>
-                                <td><?= position_to_percentile($overall["pos"]["worst"]) ?></td>
+                                <td><?= position_to_percentile($overall["position"]["worst"]) ?></td>
                                 <td><?= $date ?></td>
-                                <?php $park = $events[$overall["pos"]["worstPk"]]["park"];
+                                <?php $park = $events[$overall["position"]["worstPk"]]["park"];
                                 echo "<td class='$park'>$park</td>" ?>
                             </tr>
                         </tbody>
@@ -572,10 +572,10 @@ foreach ($park_data as $park => &$parkData) {
                                     <td><?= $date ?></td>
                                 </tr>
 
-                                <?php $date = $row["runs"][$row["pos"]["bestPk"]]["date"]; ?>
+                                <?php $date = $row["runs"][$row["position"]["bestPk"]]["date"]; ?>
                                 <tr date="<?= $date ?>" class="date-highlighter">
                                     <th scope="row">Best Position</th>
-                                    <td><?= position_to_percentile($row["pos"]["best"]) ?></td>
+                                    <td><?= position_to_percentile($row["position"]["best"]) ?></td>
                                     <td><?= $date ?></td>
                                 </tr>
 
@@ -586,10 +586,10 @@ foreach ($park_data as $park => &$parkData) {
                                     <td><?= $date ?></td>
                                 </tr>
 
-                                <?php $date = $row["runs"][$row["pos"]["worstPk"]]["date"]; ?>
+                                <?php $date = $row["runs"][$row["position"]["worstPk"]]["date"]; ?>
                                 <tr date="<?= $date ?>" class="date-highlighter">
                                     <th scope="row">Worst Position</th>
-                                    <td><?= position_to_percentile($row["pos"]["worst"]) ?></td>
+                                    <td><?= position_to_percentile($row["position"]["worst"]) ?></td>
                                     <td><?= $date ?></td>
                                 </tr>
                             </tbody>
