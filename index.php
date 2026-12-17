@@ -463,38 +463,29 @@ foreach ($park_data as $park => &$parkData) {
                                 echo "<td class='$park'>$park</td>";
                             }
 
-                            switch ($pk) {
-                                case ($overall["time"]["bestPk"]):
-                                    $time_class = "big-green";
-                                    break;
-                                case ($overall["time"]["worstPk"]):
-                                    $time_class = "big-red";
-                                    break;
-                                case ($park_data[$park]["time"]["bestPk"]):
-                                    $time_class = "green";
-                                    break;
-                                case ($park_data[$park]["time"]["worstPk"]):
-                                    $time_class = "red";
-                                    break;
-                                default:
-                                    $time_class = "";
+                            function highlightClass(int $pk, string $metric, $overall, $park_data, $park): string
+                            {
+                                switch ($pk) {
+                                    case ($overall[$metric]["bestPk"]):
+                                        $class = "big-green";
+                                        break;
+                                    case ($overall[$metric]["worstPk"]):
+                                        $class = "big-red";
+                                        break;
+                                    case ($park_data[$park][$metric]["bestPk"]):
+                                        $class = "green";
+                                        break;
+                                    case ($park_data[$park][$metric]["worstPk"]):
+                                        $class = "red";
+                                        break;
+                                    default:
+                                        $class = "";
+                                }
+                                return $class;
                             }
-                            switch ($pk) {
-                                case ($overall["pos"]["bestPk"]):
-                                    $pos_class = "big-green";
-                                    break;
-                                case ($overall["pos"]["worstPk"]):
-                                    $pos_class = "big-red";
-                                    break;
-                                case ($park_data[$park]["pos"]["bestPk"]):
-                                    $pos_class = "green";
-                                    break;
-                                case ($park_data[$park]["pos"]["worstPk"]):
-                                    $pos_class = "red";
-                                    break;
-                                default:
-                                    $pos_class = "";
-                            }
+
+                            $time_class = highlightClass($pk, "time", $overall, $park_data, $park);
+                            $pos_class = highlightClass($pk, "pos", $overall, $park_data, $park);
 
                             echo "<td class='$time_class'>" . format_time_as_mmss($time) . "</td>";
                             echo "<td>$position</td>";
