@@ -90,7 +90,7 @@ $sql = "SELECT name, full_name, colour, colour2 FROM parks";
 $result = $conn->query($sql);
 
 $alphabeteer = [];
-foreach (str_split("abcdefghijklmnopqrstuvwy") as $char) {
+foreach (str_split("abcdefghijklmnopqrstuvwyz") as $char) {
     $alphabeteer[$char] = [];
 }
 
@@ -385,6 +385,19 @@ function highlightClass(int $pk, string $metric, $overall, $park_data, $park): s
     return $class;
 }
 
+function challengeBar(string $title, string $description, int $barCompleted, int $barMax, bool $removeGap = false): void
+{
+    echo "<p class='challenge-title'" . ($removeGap ? "style='margin-top:0;'" : "") . ">$title</p>";
+    echo "<p class='challenge-desc'>$description</p>";
+    $barPercent = round(($barCompleted / $barMax) * 100);
+    ?>
+    <div class="progress-wrapper">
+        <progress value="<?= $barCompleted ?>" max="<?= $barMax ?>"></progress>
+        <span class="percentage"><?= $barPercent ?>%</span>
+    </div>
+    <?php
+}
+
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -515,6 +528,7 @@ function highlightClass(int $pk, string $metric, $overall, $park_data, $park): s
                             </tr>
                         </thead>
                         <tbody>
+                            <!-- TODO: Refactor these 4 -->
                             <?php $date = $events[$overall["time"]["bestPk"]]["date"]; ?>
                             <tr date="<?= $date ?>" class="date-highlighter">
                                 <th scope="row">Best Time</th>
@@ -742,88 +756,68 @@ function highlightClass(int $pk, string $metric, $overall, $park_data, $park): s
         <div class="divisor">
             <div class="challenges">
                 <h3>Challenges</h3>
-                <p class="challenge-title" style="margin-top:0;">Stopwatch bingo</p>
-                <p class="challenge-desc">Get all of the seconds from 00 to 59 in your parkrun finish time</p>
                 <?php
                 $barCompleted = count(array_filter($stopwatchBingo, function ($x) {
                     return count($x) > 0;
                 }));
-                $barMax = 60;
-                $barPercent = round(($barCompleted / $barMax) * 100);
-                ?>
-                <div class="progress-wrapper">
-                    <progress value="<?= $barCompleted ?>" max="<?= $barMax ?>"></progress>
-                    <span class="percentage"><?= $barPercent ?>%</span>
-                </div>
+                challengeBar(
+                    "Stopwatch bingo",
+                    "Get all of the seconds from 00 to 59 in your parkrun finish time",
+                    $barCompleted,
+                    60,
+                    true
+                );
 
-                <p class="challenge-title">Position bingo</p>
-                <p class="challenge-desc">Get all finish positions from 00-99</p>
-                <?php
                 $barCompleted = count(array_filter($positionBingo, function ($x) {
                     return count($x) > 0;
                 }));
-                $barMax = 100;
-                $barPercent = round(($barCompleted / $barMax) * 100);
-                ?>
-                <div class="progress-wrapper">
-                    <progress value="<?= $barCompleted ?>" max="<?= $barMax ?>"></progress>
-                    <span class="percentage"><?= $barPercent ?>%</span>
-                </div>
+                challengeBar(
+                    "Position bingo",
+                    "Get all finish positions from 00-99",
+                    $barCompleted,
+                    100
+                );
 
-                <p class="challenge-title">Single-ton</p>
-                <p class="challenge-desc">Attend 100 parkruns at the same location</p>
-                <?php
                 $barCompleted = max(
                     array_map("count", array_column($park_data, "runs"))
                 );
-                $barMax = 100;
-                $barPercent = min(100, round(($barCompleted / $barMax) * 100));
-                ?>
-                <div class="progress-wrapper">
-                    <progress value="<?= $barCompleted ?>" max="<?= $barMax ?>"></progress>
-                    <span class="percentage"><?= $barPercent ?>%</span>
-                </div>
-                <p class="challenge-title">Tourist</p>
-                <p class="challenge-desc">Attend 20 different parkrun locations</p>
-                <?php
+                challengeBar(
+                    "Single-ton",
+                    "Attend 100 parkruns at the same location",
+                    $barCompleted,
+                    100
+                );
+
                 $barCompleted = count($park_data);
-                $barMax = 20;
-                $barPercent = round(($barCompleted / $barMax) * 100);
-                ?>
-                <div class="progress-wrapper">
-                    <progress value="<?= $barCompleted ?>" max="<?= $barMax ?>"></progress>
-                    <span class="percentage"><?= $barPercent ?>%</span>
-                </div>
-                <p class="challenge-title">Date bingo</p>
-                <p class="challenge-desc">Attend a parkrun on every day of the year</p>
-                <?php
+                challengeBar(
+                    "Tourist",
+                    "Attend 20 different parkrun locations",
+                    $barCompleted,
+                    20
+                );
+
                 $barCompleted = count($dateBingo);
-                $barMax = 366;
-                $barPercent = round(($barCompleted / $barMax) * 100);
-                ?>
-                <div class="progress-wrapper">
-                    <progress value="<?= $barCompleted ?>" max="<?= $barMax ?>"></progress>
-                    <span class="percentage"><?= $barPercent ?>%</span>
-                </div>
-                <p class="challenge-title">Alphabeteer</p>
-                <p class="challenge-desc">Attend a parkrun starting with every letter of the alphabet</p>
-                <?php
+                challengeBar(
+                    "Date bingo",
+                    "Attend a parkrun on every day of the year",
+                    $barCompleted,
+                    366
+                );
+
                 $barCompleted = count(array_filter($alphabeteer, function ($x) {
                     return count($x) > 0;
                 }));
-                $barMax = 26;
-                $barPercent = round(($barCompleted / $barMax) * 100);
+                challengeBar(
+                    "Alphabeteer",
+                    "Attend a parkrun starting with every letter of the alphabet",
+                    $barCompleted,
+                    25
+                );
                 ?>
-                <div class="progress-wrapper">
-                    <progress value="<?= $barCompleted ?>" max="<?= $barMax ?>"></progress>
-                    <span class="percentage"><?= $barPercent ?>%</span>
-                </div>
             </div>
             <div class="milestones column">
                 <h3>Milestones</h3>
                 <?php
-
-
                 $ranToday = false;
                 if ($latestRunDate->format("Y-m-d") === (new DateTime)->format("Y-m-d")) {
                     $ranToday = true;
