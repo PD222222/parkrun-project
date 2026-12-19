@@ -499,7 +499,7 @@ function challenge_bar(string $title, string $description, int $barCompleted, in
                             echo "</tr>";
                         } else {
                             $role = $row["role"];
-                            echo "<tr>";
+                            echo "<tr date='$date' park='$park' class='$streakLost'>";
                             echo "<td>$special</td>";
                             echo "<td>$date</td>";
                             echo "<td class='$park $streakLost'>$park</td>";
