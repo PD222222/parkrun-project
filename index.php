@@ -61,29 +61,26 @@ function position_to_percentile(float $decimalPosition)
     return $percentilePosition;
 }
 
-function avgerage_of_column($array, $column)
+function average_of_column($array, $column)
 {
     $columns = array_column($array, $column);
     $average = array_sum($columns) / count($array);
     return $average;
 }
 
-function gap_in_dates(string|DateTime $date1, string|DateTime $date2): int
+function gap_in_dates(DateTime $date1, DateTime $date2): int
 {
-    // Convert strings to DateTime objects
-    if (gettype($date1) == "string") {
-        $date1 = DateTime::createFromFormat("d/m/Y", $date1);
-    }
-    if (gettype($date2) == "string") {
-        $date2 = DateTime::createFromFormat("d/m/Y", $date2);
-    }
-
     // Calculate the difference
     $interval = $date1->diff($date2);
     // Get the difference in days
     $days = $interval->days;
 
     return $days;
+}
+
+function date_to_string(DateTime $date)
+{
+    return date_format($date, "d/m/Y");
 }
 
 $sql = "SELECT name, full_name, colour, colour2 FROM parks";
@@ -181,7 +178,7 @@ foreach ($fetchedEvents as $row) {
     $run_or_volunteer = isset($row["role"]) ? "V" : "R";
     $pk = $run_or_volunteer . $row["pk"];
     $park = $row["park"];
-    $date = date("d/m/Y", strtotime($row["date"])); // this makes a string
+    $date = DateTime::createFromFormat("Y-m-d", $row["date"]); // this makes a string
     $day_of_week = date("l", strtotime($row["date"]));
     $event_type = ($day_of_week == "Saturday" ? "Normal" : "Special");
 
@@ -212,7 +209,7 @@ foreach ($fetchedEvents as $row) {
         }
     }
 
-    $yearlessDate = substr($date, 0, 5);
+    $yearlessDate = substr(date_to_string($date), 0, 5);
     if (isset($dateBingo[$yearlessDate])) {
         $dateBingo[$yearlessDate][] = $pk;
     } else {
@@ -286,9 +283,8 @@ foreach ($fetchedEvents as $row) {
         $stopwatchBingo[last_two_digits($time)][] = $pk;
         $positionBingo[last_two_digits($position)][] = $pk;
 
-        $dateAsDate = DateTime::createFromFormat("d/m/Y", $date);
-        if ($latestRunDate == null || $dateAsDate > $latestRunDate) {
-            $latestRunDate = $dateAsDate;
+        if ($latestRunDate == null || $date > $latestRunDate) {
+            $latestRunDate = $date;
         }
         $runNumberOverall += 1;
     }
@@ -344,13 +340,13 @@ function get_saturday_from_now(int $n, bool $ranToday)
 
     // If n is 0, return this Saturday
     if ($n === 0) {
-        return $date->format("d/m/Y");
+        return date_to_string($date);
     }
 
     // Otherwise, add (n - 1) more weeks
     $date->modify("+" . ($n - 1) . " weeks");
 
-    return $date->format("d/m/Y");
+    return date_to_string($date);
 }
 
 rank_by_key($events, "seconds", "time_rank_overall", false);
@@ -454,7 +450,7 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                     <?php
                     foreach ($events as $pk => $row) {
                         $park = $row["park"];
-                        $date = $row["date"];
+                        $date = date_to_string($row["date"]);
                         $type = $row["type"];
                         $streak_lost = $row["streak_lost"];
 
@@ -522,7 +518,7 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                         </thead>
                         <tbody>
                             <!-- TODO: Refactor these 4 -->
-                            <?php $date = $events[$overall["time"]["bestPk"]]["date"]; ?>
+                            <?php $date = date_to_string($events[$overall["time"]["bestPk"]]["date"]); ?>
                             <tr date="<?= $date ?>" class="date-highlighter">
                                 <th scope="row">Best Time</th>
                                 <td><?= format_time_as_mmss(seconds_to_time($overall["time"]["best"])) ?></td>
@@ -531,7 +527,7 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                                 echo "<td class='$park'>$park</td>" ?>
                             </tr>
 
-                            <?php $date = $events[$overall["position"]["bestPk"]]["date"]; ?>
+                            <?php $date = date_to_string($events[$overall["position"]["bestPk"]]["date"]); ?>
                             <tr date="<?= $date ?>" class="date-highlighter">
                                 <th scope="row">Best Position</th>
                                 <td><?= position_to_percentile($overall["position"]["best"]) ?></td>
@@ -540,7 +536,7 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                                 echo "<td class='$park'>$park</td>" ?>
                             </tr>
 
-                            <?php $date = $events[$overall["time"]["worstPk"]]["date"]; ?>
+                            <?php $date = date_to_string($events[$overall["time"]["worstPk"]]["date"]); ?>
                             <tr date="<?= $date ?>" class="date-highlighter">
                                 <th scope="row">Worst Time</th>
                                 <td><?= format_time_as_mmss(seconds_to_time($overall["time"]["worst"])) ?></td>
@@ -549,7 +545,7 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                                 echo "<td class='$park'>$park</td>" ?>
                             </tr>
 
-                            <?php $date = $events[$overall["position"]["worstPk"]]["date"]; ?>
+                            <?php $date = date_to_string($events[$overall["position"]["worstPk"]]["date"]); ?>
                             <tr date="<?= $date ?>" class="date-highlighter">
                                 <th scope="row">Worst Position</th>
                                 <td><?= position_to_percentile($overall["position"]["worst"]) ?></td>
@@ -572,28 +568,28 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php $date = $row["runs"][$row["time"]["bestPk"]]["date"]; ?>
+                                <?php $date = date_to_string($row["runs"][$row["time"]["bestPk"]]["date"]); ?>
                                 <tr date="<?= $date ?>" class="date-highlighter">
                                     <th scope="row">Best Time</th>
                                     <td><?= format_time_as_mmss(seconds_to_time($row["time"]["best"])) ?></td>
                                     <td><?= $date ?></td>
                                 </tr>
 
-                                <?php $date = $row["runs"][$row["position"]["bestPk"]]["date"]; ?>
+                                <?php $date = date_to_string($row["runs"][$row["position"]["bestPk"]]["date"]); ?>
                                 <tr date="<?= $date ?>" class="date-highlighter">
                                     <th scope="row">Best Position</th>
                                     <td><?= position_to_percentile($row["position"]["best"]) ?></td>
                                     <td><?= $date ?></td>
                                 </tr>
 
-                                <?php $date = $row["runs"][$row["time"]["worstPk"]]["date"]; ?>
+                                <?php $date = date_to_string($row["runs"][$row["time"]["worstPk"]]["date"]); ?>
                                 <tr date="<?= $date ?>" class="date-highlighter">
                                     <th scope="row">Worst Time</th>
                                     <td><?= format_time_as_mmss(seconds_to_time($row["time"]["worst"])) ?></td>
                                     <td><?= $date ?></td>
                                 </tr>
 
-                                <?php $date = $row["runs"][$row["position"]["worstPk"]]["date"]; ?>
+                                <?php $date = date_to_string($row["runs"][$row["position"]["worstPk"]]["date"]); ?>
                                 <tr date="<?= $date ?>" class="date-highlighter">
                                     <th scope="row">Worst Position</th>
                                     <td><?= position_to_percentile($row["position"]["worst"]) ?></td>
@@ -634,22 +630,22 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                         <tr class="overall-row">
                             <td class="Overall">Overall</td>
                             <?php
-                            echo "<td>" . reset($events)["date"] . "</td>";
-                            echo "<td>" . end($events)["date"] . "</td>";
+                            echo "<td>" . date_to_string(reset($events)["date"]) . "</td>";
+                            echo "<td>" . date_to_string(end($events)["date"]) . "</td>";
                             echo "<td>" . $runNumberOverall . "</td>";
                             echo "<td>" . format_time_as_mmss(seconds_to_time($averageTimeOverall)) . "</td>";
-                            echo "<td>" . number_format(avgerage_of_column($events, "pos_out_of"), 2) . "</td>"; ?>
+                            echo "<td>" . number_format(average_of_column($events, "pos_out_of"), 2) . "</td>"; ?>
                         </tr>
                         <?php
                         foreach ($park_data as $park => $row) {
                             $ParkRuns = $row["runs"];
                             echo "<tr>";
                             echo "<td class='$park'>$park</td>";
-                            echo "<td>" . reset($ParkRuns)["date"] . "</td>";
-                            echo "<td>" . end($ParkRuns)["date"] . "</td>";
+                            echo "<td>" . date_to_string(reset($ParkRuns)["date"]) . "</td>";
+                            echo "<td>" . date_to_string(end($ParkRuns)["date"]) . "</td>";
                             echo "<td>" . count($ParkRuns) . "</td>";
-                            echo "<td>" . format_time_as_mmss(seconds_to_time(avgerage_of_column($ParkRuns, "seconds"))) . "</td>";
-                            echo "<td>" . number_format(avgerage_of_column($ParkRuns, "pos_out_of"), 2) . "</td>";
+                            echo "<td>" . format_time_as_mmss(seconds_to_time(average_of_column($ParkRuns, "seconds"))) . "</td>";
+                            echo "<td>" . number_format(average_of_column($ParkRuns, "pos_out_of"), 2) . "</td>";
                             echo "</tr>";
                         }
                         ?>
@@ -669,17 +665,17 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                         <tr>
                             <td>Longest</td>
                             <?php
-                            foreach ($longestStreak as $s) {
-                                echo "<td>$s</td>";
-                            }
+                            echo "<td>" . $longestStreak['length'] . "</td>";
+                            echo "<td>" . date_to_string($longestStreak['start']) . "</td>";
+                            echo "<td>" . date_to_string($longestStreak['end']) . "</td>";
                             ?>
                         </tr>
                         <tr>
                             <td>Current</td>
                             <?php
-                            foreach ($streak as $s) {
-                                echo "<td>$s</td>";
-                            }
+                            echo "<td>" . $streak['length'] . "</td>";
+                            echo "<td>" . date_to_string($streak['start']) . "</td>";
+                            echo "<td>" . date_to_string($streak['end']) . "</td>";
                             ?>
                         </tr>
                     </tbody>
@@ -838,7 +834,7 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                             echo "<p>Estimated: $estimatedDate</p>";
                         } else {
                             $achieved = $milestoneAchievesClassic[$milestone];
-                            echo "<p>Achieved: $achieved</p>";
+                            echo "<p>Achieved: " . date_to_string($achieved) . "</p>";
                         }
                         echo "</div>";
                         echo "<div class='progress-wrapper'>";
@@ -863,7 +859,7 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                             echo "<p>Estimated: $estimatedDate</p>";
                         } else {
                             $achieved = $milestoneAchievesNew[$milestone];
-                            echo "<p>Achieved: $achieved</p>";
+                            echo "<p>Achieved: " . date_to_string($achieved) . "</p>";
                         }
                         echo "</div>";
                         echo "<div class='progress-wrapper'>";
@@ -918,7 +914,7 @@ function challengeBar(string $title, string $description, int $barCompleted, int
 
                 $plotData = [];
                 foreach ($runs2 as $run) {
-                    $plotData["x"][] = DateTime::createFromFormat("d/m/Y", $run["date"])->format("Y-m-d");
+                    $plotData["x"][] = $run["date"]->format("Y-m-d");
                     $plotData["y"][] = $run["seconds"];
                     $plotData["type"] = "scatter";
                     $plotData["mode"] = "lines+markers";
@@ -939,8 +935,8 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                     if ($run["park"] !== $currentPark || gap_in_dates($prevDate, $run["date"]) > 7) {
                         // Save previous range
                         if ($currentPark !== null && $startDate !== null) {
-                            $x0 = DateTime::createFromFormat("d/m/Y", $startDate);
-                            $x1 = DateTime::createFromFormat("d/m/Y", $prevDate);
+                            $x0 = $startDate;
+                            $x1 = $prevDate;
 
                             $backgrounds[] = [
                                 "park" => $currentPark,
@@ -958,8 +954,8 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                 // Add the last range using the actual last run's date
                 $lastDate = $runs2[array_key_last($runs2)]["date"];
                 if ($currentPark !== null && $startDate !== null) {
-                    $x0 = DateTime::createFromFormat("d/m/Y", $startDate);
-                    $x1 = DateTime::createFromFormat("d/m/Y", $lastDate);
+                    $x0 = $startDate;
+                    $x1 = $lastDate;
                     $backgrounds[] = [
                         "park" => $currentPark,
                         "x0" => $x0->modify("-3 days -12 hours")->format("Y-m-d"),
