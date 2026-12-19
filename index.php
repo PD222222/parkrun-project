@@ -1,7 +1,7 @@
 <?php
 require_once "setup.php";
 
-function check_if_best_or_worst(?float $best, ?float $worst, ?int $bestPk, ?int $worstPk, float $value, int $pk): array
+function check_if_best_or_worst(?float $best, ?float $worst, ?string $bestPk, ?string $worstPk, float $value, string $pk): array
 {
     $isBest = false;
     $isWorst = false;
@@ -178,7 +178,8 @@ $latestRunDate = null;
 $runNumberOverall = 1;
 $totalRunTime = 0;
 foreach ($fetchedEvents as $row) {
-    $pk = (int) $row["pk"];
+    $run_or_volunteer = isset($row["role"]) ? "V" : "R";
+    $pk = $run_or_volunteer . $row["pk"];
     $park = $row["park"];
     $date = date("d/m/Y", strtotime($row["date"])); // this makes a string
     $day_of_week = date("l", strtotime($row["date"]));
@@ -187,25 +188,25 @@ foreach ($fetchedEvents as $row) {
     $streak_lost = false;
     // streak
     if ($streak == []) {
-        $streak = [1, $date, $date];
+        $streak = ["length" => 1, "start" => $date, "end" => $date];
         $longestStreak = $streak;
     } else {
-        if (gap_in_dates($date, $streak[2]) == 7) {
+        if (gap_in_dates($date, $streak["end"]) == 7) {
             // kept streak
-            $streak[0]++;
-            $streak[2] = $date;
-        } else if (gap_in_dates($date, $streak[2]) <= 7) {
+            $streak["length"]++;
+            $streak["end"] = $date;
+        } else if (gap_in_dates($date, $streak["end"]) <= 7) {
             // ignore christmas/new year runs
         } else {
             // lost streak
             $streak_lost = true;
-            if ($streak[0] > $longestStreak[0]) {
+            if ($streak["length"] > $longestStreak["length"]) {
                 // new longest streak
                 $longestStreak = $streak;
             }
-            $streak = [1, $date, $date];
+            $streak = ["length" => 1, "start" => $date, "end" => $date];
         }
-        if ($streak[0] > $longestStreak[0]) {
+        if ($streak["length"] > $longestStreak["length"]) {
             // new longest streak
             $longestStreak = $streak;
         }
@@ -218,8 +219,7 @@ foreach ($fetchedEvents as $row) {
         $dateBingo[$yearlessDate] = [$pk];
     }
 
-    if (isset($row["role"])) {
-        $pk += 100000; // this is to differentiate volunteers and runs
+    if ($run_or_volunteer == "V") {
         $role = $row["role"];
         $events[$pk] = [
             "type" => "volunteer",
@@ -364,7 +364,7 @@ foreach ($park_data as $park => &$parkData) {
     }
 }
 
-function highlightClass(int $pk, string $metric, $overall, $park_data, $park): string
+function highlightClass(string $pk, string $metric, $overall, $park_data, $park): string
 {
     switch ($pk) {
         case ($overall[$metric]["bestPk"]):
@@ -479,13 +479,6 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                             $posRank = $row["pos_rank_overall"];
                             $runNum = $row["run_num_overall"];
                             $runNumPark = $row["run_num_park"];
-
-                            $diff = $seconds - $overall["time"]["best"];
-                            $diffFormatted = format_time_as_mmss(seconds_to_time($diff));
-                            $row["overall_diff_pb"] = $diffFormatted;
-                            $diff = $seconds - $park_data[$park]["time"]["best"];
-                            $diffFormatted = format_time_as_mmss(seconds_to_time($diff));
-                            $row["park_diff_pb"] = $diffFormatted;
 
                             $onClick = json_encode($row);
                             echo "<tr date='$date' onclick='showRunWindow($onClick)' park='$park' class='$streak_lost'>";

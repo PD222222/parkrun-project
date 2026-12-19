@@ -1,2 +1,5 @@
 yearly data comparing best/worst/average time/position each year. Number of events, runs, volunteers, individual parks each year.
-view as if it is a particular date
+view as if it is a particular date + remove PB/PW columns
+park map
+box plots
+scale list of all times
