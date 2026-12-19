@@ -69,7 +69,7 @@ function average_of_column($array, $column)
     return $average;
 }
 
-function gap_in_dates(DateTime $date1, DateTime $date2): int
+function gap_in_dates(DateTimeImmutable $date1, DateTimeImmutable $date2): int
 {
     // Calculate the difference
     $interval = $date1->diff($date2);
@@ -79,7 +79,7 @@ function gap_in_dates(DateTime $date1, DateTime $date2): int
     return $days;
 }
 
-function date_to_string(DateTime $date)
+function date_to_string(DateTimeImmutable $date)
 {
     return date_format($date, "d/m/Y");
 }
@@ -179,7 +179,7 @@ foreach ($fetchedEvents as $row) {
     $runOrVolunteer = isset($row["role"]) ? "V" : "R";
     $pk = $runOrVolunteer . $row["pk"];
     $park = $row["park"];
-    $date = DateTime::createFromFormat("Y-m-d", $row["date"]); // this makes a string
+    $date = DateTimeImmutable::createFromFormat("Y-m-d", $row["date"]); // this makes a string
     $dayOfWeek = date("l", strtotime($row["date"]));
     $eventType = ($dayOfWeek == "Saturday" ? "Normal" : "Special");
 
@@ -329,7 +329,7 @@ function rank_by_key(array &$data, string $keyName, string $newKey, bool $descen
 
 function get_saturday_from_now(int $n, bool $ranToday)
 {
-    $date = new DateTime();
+    $date = new DateTimeImmutable();
     if ($ranToday) {
         $n += 1;
     }
@@ -809,7 +809,7 @@ function challenge_bar(string $title, string $description, int $barCompleted, in
                 <h3>Milestones</h3>
                 <?php
                 $ranToday = false;
-                if ($latestRunDate->format("Y-m-d") === (new DateTime)->format("Y-m-d")) {
+                if ($latestRunDate->format("Y-m-d") === (new DateTimeImmutable)->format("Y-m-d")) {
                     $ranToday = true;
                 } ?>
 
