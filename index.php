@@ -478,14 +478,16 @@ function challenge_bar(string $title, string $description, int $barCompleted, in
                             $runNum = $row["run_num_overall"];
                             $runNumPark = $row["run_num_park"];
 
-                            $difference = $seconds - $overall['time']['best'];
+                            $difference = $seconds - $overall["time"]["best"];
                             $differenceFormatted = format_time_as_mmss(seconds_to_time($difference));
-                            $row['overall_diff_pb'] = $differenceFormatted;
-                            $difference = $seconds - $park_data[$park]['time']['best'];
+                            $row["overall_diff_pb"] = $differenceFormatted;
+                            $difference = $seconds - $parkData[$park]["time"]["best"];
                             $differenceFormatted = format_time_as_mmss(seconds_to_time($difference));
-                            $row['park_diff_pb'] = $differenceFormatted;
+                            $row["park_diff_pb"] = $differenceFormatted;
+                            $row["formatted_date"] = date_to_string($row["date"]);
 
                             $onClick = json_encode($row);
+
                             echo "<tr date='$date' onclick='showRunWindow($onClick)' park='$park' class='$streakLost'>";
                             echo "<td>$runNum$special</td>";
                             echo "<td>$date</td>";
