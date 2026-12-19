@@ -53,7 +53,7 @@ function format_time_as_mmss(string $time): string
 
 function last_two_digits(string $value): string
 {
-    return substr($value, -2);
+    return sprintf("%02d", substr($value, -2));
 }
 
 function position_to_percentile(float $decimalPosition)
@@ -88,7 +88,8 @@ $sql = "SELECT name, full_name, colour, colour2 FROM parks";
 $result = $conn->query($sql);
 
 $alphabeteer = [];
-foreach (str_split("abcdefghijklmnopqrstuvwyz") as $char) {
+$parkrunAlphabet = "abcdefghijklmnopqrstuvwyz";
+foreach (str_split($parkrunAlphabet) as $char) {
     $alphabeteer[$char] = [];
 }
 
@@ -310,17 +311,17 @@ function rank_by_key(array &$data, string $keyName, string $newKey, bool $descen
 
     // assign ranks
     $rank = 1;
-    $prevValue = null;
+    $previousValue = null;
     $adjustedRank = 1;
 
     foreach ($values as $itemKey => $value) {
-        if ($prevValue !== null && $value !== $prevValue) {
+        if ($previousValue !== null && $value !== $previousValue) {
             $rank = $adjustedRank;
         }
 
         $data[$itemKey][$newKey] = $rank;
 
-        $prevValue = $value;
+        $previousValue = $value;
         $adjustedRank++;
     }
 
@@ -394,6 +395,18 @@ function challenge_bar(string $title, string $description, int $barCompleted, in
         <span class="percentage"><?= $barPercent ?>%</span>
     </div>
     <?php
+}
+
+function all_runs(): array
+{
+    global $events;
+    $allRuns = [];
+    foreach ($events as $pk => $row) {
+        if ($row["type"] == "run") {
+            $allRuns[$pk] = $row;
+        }
+    }
+    return $allRuns;
 }
 
 ?>
@@ -645,7 +658,7 @@ function challenge_bar(string $title, string $description, int $barCompleted, in
                             echo "<td>" . date_to_string(end($events)["date"]) . "</td>";
                             echo "<td>" . $runNumberOverall . "</td>";
                             echo "<td>" . format_time_as_mmss(seconds_to_time($averageTimeOverall)) . "</td>";
-                            echo "<td>" . number_format(average_of_column($events, "pos_out_of"), 2) . "</td>"; ?>
+                            echo "<td>" . number_format(average_of_column(all_runs(), "pos_out_of"), 2) . "</td>"; ?>
                         </tr>
                         <?php
                         foreach ($parkData as $park => $row) {
@@ -811,7 +824,7 @@ function challenge_bar(string $title, string $description, int $barCompleted, in
                     "Alphabeteer",
                     "Attend a parkrun starting with every letter of the alphabet",
                     $barCompleted,
-                    25
+                    strlen($parkrunAlphabet)
                 );
                 ?>
             </div>
@@ -839,7 +852,7 @@ function challenge_bar(string $title, string $description, int $barCompleted, in
                         echo "<div class='progress-container'>";
                         echo "<div class='progress-label-container'>";
                         echo "<label for='milestone-bar-$milestone'>$milestone runs</label>";
-                        if ($percentage < 100) {
+                        if ($runNumberOverall < $milestone) {
                             $needed = $milestone - $runNumberOverall;
                             $estimatedDate = get_saturday_from_now($needed, $ranToday);
                             echo "<p>Estimated: $estimatedDate</p>";
@@ -990,7 +1003,7 @@ function challenge_bar(string $title, string $description, int $barCompleted, in
         </div>
     </main>
     <footer>
-        <div id=" footer-left"></div>
+        <div id="footer-left"></div>
         <div id="footer-mid"></div>
         <div id="footer-right">
             <a class="image-link" href="https://github.com/PD222222/parkrun-project">
