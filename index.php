@@ -179,7 +179,7 @@ foreach ($fetchedEvents as $row) {
     $runOrVolunteer = isset($row["role"]) ? "V" : "R";
     $pk = $runOrVolunteer . $row["pk"];
     $park = $row["park"];
-    $date = DateTimeImmutable::createFromFormat("Y-m-d", $row["date"]); // this makes a string
+    $date = DateTimeImmutable::createFromFormat("!Y-m-d", $row["date"]); // this makes a string
     $dayOfWeek = date("l", strtotime($row["date"]));
     $eventType = ($dayOfWeek == "Saturday" ? "Normal" : "Special");
 
@@ -360,6 +360,7 @@ foreach ($parkData as $park => &$thisParkData) {
         $events[$pk]["pos_rank_parkly"] = $run["pos_rank_parkly"];
     }
 }
+unset($thisParkData);
 
 function highlight_class(string $pk, string $metric, $overall, $parkData, $park): string
 {
@@ -476,6 +477,13 @@ function challenge_bar(string $title, string $description, int $barCompleted, in
                             $posRank = $row["pos_rank_overall"];
                             $runNum = $row["run_num_overall"];
                             $runNumPark = $row["run_num_park"];
+
+                            $difference = $seconds - $overall['time']['best'];
+                            $differenceFormatted = format_time_as_mmss(seconds_to_time($difference));
+                            $row['overall_diff_pb'] = $differenceFormatted;
+                            $difference = $seconds - $park_data[$park]['time']['best'];
+                            $differenceFormatted = format_time_as_mmss(seconds_to_time($difference));
+                            $row['park_diff_pb'] = $differenceFormatted;
 
                             $onClick = json_encode($row);
                             echo "<tr date='$date' onclick='showRunWindow($onClick)' park='$park' class='$streakLost'>";
@@ -968,6 +976,7 @@ function challenge_bar(string $title, string $description, int $barCompleted, in
                 foreach ($backgrounds as &$bg) {
                     $bg["color"] = $parkColours[$bg["park"]][0] ?? "rgba(255, 255, 0, 1)";
                 }
+                unset($bg);
                 ?>
                 <div id="graph<?= $graphingPark ?>" class="run-chart" style="width: 100%; height: 600px;"
                     data-title="<?= $graphingPark ?>" data-chart="<?= htmlspecialchars(json_encode([
