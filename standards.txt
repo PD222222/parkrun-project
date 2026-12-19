@@ -1,0 +1,2 @@
+Variables = camelCase
+functions = snake_case
