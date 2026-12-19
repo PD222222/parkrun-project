@@ -132,7 +132,7 @@ while ($row = $result->fetch_assoc()) {
 
 // initialise tracking
 $events = [];
-$park_data = [];
+$parkData = [];
 $overall = [
     "time" => ["best" => null, "worst" => null, "bestPk" => null, "worstPk" => null],
     "position" => ["best" => null, "worst" => null, "bestPk" => null, "worstPk" => null],
@@ -175,14 +175,14 @@ $latestRunDate = null;
 $runNumberOverall = 1;
 $totalRunTime = 0;
 foreach ($fetchedEvents as $row) {
-    $run_or_volunteer = isset($row["role"]) ? "V" : "R";
-    $pk = $run_or_volunteer . $row["pk"];
+    $runOrVolunteer = isset($row["role"]) ? "V" : "R";
+    $pk = $runOrVolunteer . $row["pk"];
     $park = $row["park"];
     $date = DateTime::createFromFormat("Y-m-d", $row["date"]); // this makes a string
-    $day_of_week = date("l", strtotime($row["date"]));
-    $event_type = ($day_of_week == "Saturday" ? "Normal" : "Special");
+    $dayOfWeek = date("l", strtotime($row["date"]));
+    $eventType = ($dayOfWeek == "Saturday" ? "Normal" : "Special");
 
-    $streak_lost = false;
+    $streakLost = false;
     // streak
     if ($streak == []) {
         $streak = ["length" => 1, "start" => $date, "end" => $date];
@@ -196,7 +196,7 @@ foreach ($fetchedEvents as $row) {
             // ignore christmas/new year runs
         } else {
             // lost streak
-            $streak_lost = true;
+            $streakLost = true;
             if ($streak["length"] > $longestStreak["length"]) {
                 // new longest streak
                 $longestStreak = $streak;
@@ -216,28 +216,28 @@ foreach ($fetchedEvents as $row) {
         $dateBingo[$yearlessDate] = [$pk];
     }
 
-    if ($run_or_volunteer == "V") {
+    if ($runOrVolunteer == "V") {
         $role = $row["role"];
         $events[$pk] = [
             "type" => "volunteer",
             "park" => $park,
             "date" => $date,
             "role" => $role,
-            "event_type" => $event_type,
-            "streak_lost" => $streak_lost
+            "event_type" => $eventType,
+            "streak_lost" => $streakLost
         ];
     } else {
         $time = $row["time"];
         $position = (int) $row["position"];
-        $position_out_of = (int) $row["pos_out_of"];
+        $positionOutOf = (int) $row["pos_out_of"];
         $course = $row["course"];
-        $decimalPosition = $position / $position_out_of;
+        $decimalPosition = $position / $positionOutOf;
         $seconds = time_to_seconds($time);
         $totalRunTime += $seconds;
 
         // initialise park entry if missing
-        if (!isset($park_data[$park])) {
-            $park_data[$park] = [
+        if (!isset($parkData[$park])) {
+            $parkData[$park] = [
                 "time" => ["best" => null, "worst" => null, "bestPk" => null, "worstPk" => null],
                 "position" => ["best" => null, "worst" => null, "bestPk" => null, "worstPk" => null],
                 "runs" => []
@@ -249,8 +249,8 @@ foreach ($fetchedEvents as $row) {
         $overall["position"] = check_if_best_or_worst($overall["position"]["best"], $overall["position"]["worst"], $overall["position"]["bestPk"], $overall["position"]["worstPk"], $decimalPosition, $pk);
 
         // update park best/worst
-        $park_data[$park]["time"] = check_if_best_or_worst($park_data[$park]["time"]["best"], $park_data[$park]["time"]["worst"], $park_data[$park]["time"]["bestPk"], $park_data[$park]["time"]["worstPk"], $seconds, $pk);
-        $park_data[$park]["position"] = check_if_best_or_worst($park_data[$park]["position"]["best"], $park_data[$park]["position"]["worst"], $park_data[$park]["position"]["bestPk"], $park_data[$park]["position"]["worstPk"], $decimalPosition, $pk);
+        $parkData[$park]["time"] = check_if_best_or_worst($parkData[$park]["time"]["best"], $parkData[$park]["time"]["worst"], $parkData[$park]["time"]["bestPk"], $parkData[$park]["time"]["worstPk"], $seconds, $pk);
+        $parkData[$park]["position"] = check_if_best_or_worst($parkData[$park]["position"]["best"], $parkData[$park]["position"]["worst"], $parkData[$park]["position"]["bestPk"], $parkData[$park]["position"]["worstPk"], $decimalPosition, $pk);
 
         if (in_array($runNumberOverall, $milestonesClassic)) {
             $milestoneAchievesClassic[$runNumberOverall] = $date;
@@ -266,18 +266,18 @@ foreach ($fetchedEvents as $row) {
             "time" => $time,
             "seconds" => $seconds,
             "position" => $position,
-            "pos_out_of" => $position_out_of,
+            "pos_out_of" => $positionOutOf,
             "course" => $course,
             "pos_decimal" => $decimalPosition,
             "is_overall_running_pb" => $overall["time"]["is_best"],
             "is_overall_running_pw" => $overall["time"]["is_worst"],
             "run_num_overall" => $runNumberOverall,
-            "run_num_park" => count($park_data[$park]["runs"]) + 1,
-            "event_type" => $event_type,
-            "streak_lost" => $streak_lost
+            "run_num_park" => count($parkData[$park]["runs"]) + 1,
+            "event_type" => $eventType,
+            "streak_lost" => $streakLost
         ];
 
-        $park_data[$park]["runs"][$pk] = $events[$pk];
+        $parkData[$park]["runs"][$pk] = $events[$pk];
 
         // challenges
         $stopwatchBingo[last_two_digits($time)][] = $pk;
@@ -351,16 +351,16 @@ function get_saturday_from_now(int $n, bool $ranToday)
 
 rank_by_key($events, "seconds", "time_rank_overall", false);
 rank_by_key($events, "pos_decimal", "pos_rank_overall", false);
-foreach ($park_data as $park => &$parkData) {
-    rank_by_key($parkData["runs"], "seconds", "time_rank_parkly", false);
-    rank_by_key($parkData["runs"], "pos_decimal", "pos_rank_parkly", false);
-    foreach ($parkData["runs"] as $pk => $run) {
+foreach ($parkData as $park => &$thisParkData) {
+    rank_by_key($thisParkData["runs"], "seconds", "time_rank_parkly", false);
+    rank_by_key($thisParkData["runs"], "pos_decimal", "pos_rank_parkly", false);
+    foreach ($thisParkData["runs"] as $pk => $run) {
         $events[$pk]["time_rank_parkly"] = $run["time_rank_parkly"];
         $events[$pk]["pos_rank_parkly"] = $run["pos_rank_parkly"];
     }
 }
 
-function highlightClass(string $pk, string $metric, $overall, $park_data, $park): string
+function highlight_class(string $pk, string $metric, $overall, $parkData, $park): string
 {
     switch ($pk) {
         case ($overall[$metric]["bestPk"]):
@@ -369,10 +369,10 @@ function highlightClass(string $pk, string $metric, $overall, $park_data, $park)
         case ($overall[$metric]["worstPk"]):
             $class = "big-red";
             break;
-        case ($park_data[$park][$metric]["bestPk"]):
+        case ($parkData[$park][$metric]["bestPk"]):
             $class = "green";
             break;
-        case ($park_data[$park][$metric]["worstPk"]):
+        case ($parkData[$park][$metric]["worstPk"]):
             $class = "red";
             break;
         default:
@@ -381,7 +381,7 @@ function highlightClass(string $pk, string $metric, $overall, $park_data, $park)
     return $class;
 }
 
-function challengeBar(string $title, string $description, int $barCompleted, int $barMax, bool $removeGap = false): void
+function challenge_bar(string $title, string $description, int $barCompleted, int $barMax, bool $removeGap = false): void
 {
     echo "<p class='challenge-title'" . ($removeGap ? "style='margin-top:0;'" : "") . ">$title</p>";
     echo "<p class='challenge-desc'>$description</p>";
@@ -452,12 +452,12 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                         $park = $row["park"];
                         $date = date_to_string($row["date"]);
                         $type = $row["type"];
-                        $streak_lost = $row["streak_lost"];
+                        $streakLost = $row["streak_lost"];
 
-                        if ($streak_lost) {
-                            $streak_lost = "streak-lost";
+                        if ($streakLost) {
+                            $streakLost = "streak-lost";
                         } else {
-                            $streak_lost = "";
+                            $streakLost = "";
                         }
                         $special = ($row["event_type"] == "Special" ? " S" : "");
 
@@ -465,7 +465,7 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                             $time = $row["time"];
                             $seconds = $row["seconds"];
                             $position = $row["position"];
-                            $position_out_of = $row["pos_out_of"];
+                            $positionOutOf = $row["pos_out_of"];
                             $course = $row["course"];
                             $decimalPosition = $row["pos_decimal"];
                             $ispb = $row["is_overall_running_pb"];
@@ -477,7 +477,7 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                             $runNumPark = $row["run_num_park"];
 
                             $onClick = json_encode($row);
-                            echo "<tr date='$date' onclick='showRunWindow($onClick)' park='$park' class='$streak_lost'>";
+                            echo "<tr date='$date' onclick='showRunWindow($onClick)' park='$park' class='$streakLost'>";
                             echo "<td>$runNum$special</td>";
                             echo "<td>$date</td>";
                             if ($course) {
@@ -486,13 +486,13 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                                 echo "<td class='$park'>$park</td>";
                             }
 
-                            $time_class = highlightClass($pk, "time", $overall, $park_data, $park);
-                            $position_class = highlightClass($pk, "position", $overall, $park_data, $park);
+                            $timeClass = highlight_class($pk, "time", $overall, $parkData, $park);
+                            $positionClass = highlight_class($pk, "position", $overall, $parkData, $park);
 
-                            echo "<td class='$time_class'>" . format_time_as_mmss($time) . "</td>";
+                            echo "<td class='$timeClass'>" . format_time_as_mmss($time) . "</td>";
                             echo "<td>$position</td>";
-                            echo "<td>$position_out_of</td>";
-                            echo "<td class='$position_class'>" . position_to_percentile($decimalPosition) . "</td>";
+                            echo "<td>$positionOutOf</td>";
+                            echo "<td class='$positionClass'>" . position_to_percentile($decimalPosition) . "</td>";
                             echo "<td class='" . ($ispb ? "green" : "red") . " mid-cell'>" . ($ispb ? "✔" : "✖") . "</td>";
                             echo "<td class='" . ($ispw ? "green" : "red") . " mid-cell'>" . ($ispw ? "✔" : "✖") . "</td>";
                             echo "</tr>";
@@ -501,7 +501,7 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                             echo "<tr>";
                             echo "<td>$special</td>";
                             echo "<td>$date</td>";
-                            echo "<td class='$park $streak_lost'>$park</td>";
+                            echo "<td class='$park $streakLost'>$park</td>";
                             echo "<td colspan=6><b>Volunteered As: </b>$role</td></tr>";
                         }
                     }
@@ -559,7 +559,7 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                 <br>
                 <div id="individual-parks">
                     <?php
-                    foreach ($park_data as $park => $row) {
+                    foreach ($parkData as $park => $row) {
                         ?>
                         <table class="styled-table">
                             <thead>
@@ -637,7 +637,7 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                             echo "<td>" . number_format(average_of_column($events, "pos_out_of"), 2) . "</td>"; ?>
                         </tr>
                         <?php
-                        foreach ($park_data as $park => $row) {
+                        foreach ($parkData as $park => $row) {
                             $ParkRuns = $row["runs"];
                             echo "<tr>";
                             echo "<td class='$park'>$park</td>";
@@ -687,7 +687,7 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                         <tr>
                             <th scope="col">Range</th>
                             <th class="Overall" scope="col">Overall</th>
-                            <?php foreach ($park_data as $park => $row) {
+                            <?php foreach ($parkData as $park => $row) {
                                 echo "<th class='$park'>$park</th>";
                             } ?>
                         </tr>
@@ -720,7 +720,7 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                             echo "<td class='overall-col range-cell'>" . ($overallCount > 0 ? $overallCount : "") . "</td>";
 
                             // Per park
-                            foreach ($park_data as $park => $row) {
+                            foreach ($parkData as $park => $row) {
                                 $parkCount = 0;
                                 // iterate over every run, per park
                                 foreach ($row["runs"] as $run) {
@@ -749,7 +749,7 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                 $barCompleted = count(array_filter($stopwatchBingo, function ($x) {
                     return count($x) > 0;
                 }));
-                challengeBar(
+                challenge_bar(
                     "Stopwatch bingo",
                     "Get all of the seconds from 00 to 59 in your parkrun finish time",
                     $barCompleted,
@@ -760,7 +760,7 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                 $barCompleted = count(array_filter($positionBingo, function ($x) {
                     return count($x) > 0;
                 }));
-                challengeBar(
+                challenge_bar(
                     "Position bingo",
                     "Get all finish positions from 00-99",
                     $barCompleted,
@@ -768,17 +768,17 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                 );
 
                 $barCompleted = max(
-                    array_map("count", array_column($park_data, "runs"))
+                    array_map("count", array_column($parkData, "runs"))
                 );
-                challengeBar(
+                challenge_bar(
                     "Single-ton",
                     "Attend 100 parkruns at the same location",
                     $barCompleted,
                     100
                 );
 
-                $barCompleted = count($park_data);
-                challengeBar(
+                $barCompleted = count($parkData);
+                challenge_bar(
                     "Tourist",
                     "Attend 20 different parkrun locations",
                     $barCompleted,
@@ -786,7 +786,7 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                 );
 
                 $barCompleted = count($dateBingo);
-                challengeBar(
+                challenge_bar(
                     "Date bingo",
                     "Attend a parkrun on every day of the year",
                     $barCompleted,
@@ -796,7 +796,7 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                 $barCompleted = count(array_filter($alphabeteer, function ($x) {
                     return count($x) > 0;
                 }));
-                challengeBar(
+                challenge_bar(
                     "Alphabeteer",
                     "Attend a parkrun starting with every letter of the alphabet",
                     $barCompleted,
@@ -897,9 +897,10 @@ function challengeBar(string $title, string $description, int $barCompleted, int
         <h2>Graphs</h2>
         <div>
             <?php
+            $minimumRunsForGraph = 4;
             $graphedParks = ["All"];
-            foreach ($park_data as $park => $parkData2) {
-                if (count($parkData2["runs"]) > 4) {
+            foreach ($parkData as $park => $thisParkData) {
+                if (count($thisParkData["runs"]) > $minimumRunsForGraph) {
                     $graphedParks[] = $park;
                 }
             }
@@ -926,17 +927,17 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                 $backgrounds = [];
                 $currentPark = null;
                 $startDate = null;
-                $prevDate = null;
+                $previousDate = null;
 
                 // Make sure runs are sorted by date
                 // usort($runs2, fn($a, $b) => strtotime($a["date"]) <=> strtotime($b["date"]));
             
                 foreach ($runs2 as $index => $run) {
-                    if ($run["park"] !== $currentPark || gap_in_dates($prevDate, $run["date"]) > 7) {
+                    if ($run["park"] !== $currentPark || gap_in_dates($previousDate, $run["date"]) > 7) {
                         // Save previous range
                         if ($currentPark !== null && $startDate !== null) {
                             $x0 = $startDate;
-                            $x1 = $prevDate;
+                            $x1 = $previousDate;
 
                             $backgrounds[] = [
                                 "park" => $currentPark,
@@ -948,7 +949,7 @@ function challengeBar(string $title, string $description, int $barCompleted, int
                         $currentPark = $run["park"];
                         $startDate = $run["date"];
                     }
-                    $prevDate = $run["date"];
+                    $previousDate = $run["date"];
                 }
 
                 // Add the last range using the actual last run's date
