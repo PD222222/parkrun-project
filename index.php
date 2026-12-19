@@ -409,6 +409,12 @@ function all_runs(): array
     return $allRuns;
 }
 
+const EXTREMES = [
+    "Best Time" => ["time", "best"],
+    "Best Position" => ["position", "best"],
+    "Worst Time" => ["time", "worst"],
+    "Worst Position" => ["position", "worst"],
+];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -541,42 +547,31 @@ function all_runs(): array
                             </tr>
                         </thead>
                         <tbody>
-                            <!-- TODO: Refactor these 4 -->
-                            <?php $date = date_to_string($events[$overall["time"]["bestPk"]]["date"]); ?>
-                            <tr date="<?= $date ?>" class="date-highlighter">
-                                <th scope="row">Best Time</th>
-                                <td><?= format_time_as_mmss(seconds_to_time($overall["time"]["best"])) ?></td>
-                                <td><?= $date ?></td>
-                                <?php $park = $events[$overall["time"]["bestPk"]]["park"];
-                                echo "<td class='$park'>$park</td>" ?>
-                            </tr>
-
-                            <?php $date = date_to_string($events[$overall["position"]["bestPk"]]["date"]); ?>
-                            <tr date="<?= $date ?>" class="date-highlighter">
-                                <th scope="row">Best Position</th>
-                                <td><?= position_to_percentile($overall["position"]["best"]) ?></td>
-                                <td><?= $date ?></td>
-                                <?php $park = $events[$overall["position"]["bestPk"]]["park"];
-                                echo "<td class='$park'>$park</td>" ?>
-                            </tr>
-
-                            <?php $date = date_to_string($events[$overall["time"]["worstPk"]]["date"]); ?>
-                            <tr date="<?= $date ?>" class="date-highlighter">
-                                <th scope="row">Worst Time</th>
-                                <td><?= format_time_as_mmss(seconds_to_time($overall["time"]["worst"])) ?></td>
-                                <td><?= $date ?></td>
-                                <?php $park = $events[$overall["time"]["worstPk"]]["park"];
-                                echo "<td class='$park'>$park</td>" ?>
-                            </tr>
-
-                            <?php $date = date_to_string($events[$overall["position"]["worstPk"]]["date"]); ?>
-                            <tr date="<?= $date ?>" class="date-highlighter">
-                                <th scope="row">Worst Position</th>
-                                <td><?= position_to_percentile($overall["position"]["worst"]) ?></td>
-                                <td><?= $date ?></td>
-                                <?php $park = $events[$overall["position"]["worstPk"]]["park"];
-                                echo "<td class='$park'>$park</td>" ?>
-                            </tr>
+                            <?php
+                            foreach (EXTREMES as $label => [$metric, $which]) {
+                                $date = date_to_string($events[$overall[$metric][$which . "Pk"]]["date"]);
+                                ?>
+                                <tr date="<?= $date ?>" class="date-highlighter">
+                                    <th scope="row"><?= $label ?></th>
+                                    <td>
+                                        <?php
+                                        if ($metric == "time") {
+                                            echo format_time_as_mmss(seconds_to_time($overall[$metric][$which]));
+                                        } else {
+                                            echo position_to_percentile($overall[$metric][$which]);
+                                        } ?>
+                                    </td>
+                                    <td>
+                                        <?= $date ?>
+                                    </td>
+                                    <?php
+                                    $park = $events[$overall[$metric][$which . "Pk"]]["park"];
+                                    echo "<td class='$park'>$park</td>";
+                                    ?>
+                                </tr>
+                                <?php
+                            }
+                            ?>
                         </tbody>
                     </table>
                 </div>
@@ -592,33 +587,27 @@ function all_runs(): array
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php $date = date_to_string($row["runs"][$row["time"]["bestPk"]]["date"]); ?>
-                                <tr date="<?= $date ?>" class="date-highlighter">
-                                    <th scope="row">Best Time</th>
-                                    <td><?= format_time_as_mmss(seconds_to_time($row["time"]["best"])) ?></td>
-                                    <td><?= $date ?></td>
-                                </tr>
-
-                                <?php $date = date_to_string($row["runs"][$row["position"]["bestPk"]]["date"]); ?>
-                                <tr date="<?= $date ?>" class="date-highlighter">
-                                    <th scope="row">Best Position</th>
-                                    <td><?= position_to_percentile($row["position"]["best"]) ?></td>
-                                    <td><?= $date ?></td>
-                                </tr>
-
-                                <?php $date = date_to_string($row["runs"][$row["time"]["worstPk"]]["date"]); ?>
-                                <tr date="<?= $date ?>" class="date-highlighter">
-                                    <th scope="row">Worst Time</th>
-                                    <td><?= format_time_as_mmss(seconds_to_time($row["time"]["worst"])) ?></td>
-                                    <td><?= $date ?></td>
-                                </tr>
-
-                                <?php $date = date_to_string($row["runs"][$row["position"]["worstPk"]]["date"]); ?>
-                                <tr date="<?= $date ?>" class="date-highlighter">
-                                    <th scope="row">Worst Position</th>
-                                    <td><?= position_to_percentile($row["position"]["worst"]) ?></td>
-                                    <td><?= $date ?></td>
-                                </tr>
+                                <?php
+                                foreach (EXTREMES as $label => [$metric, $which]) {
+                                    $date = date_to_string($row["runs"][$row[$metric][$which . "Pk"]]["date"]);
+                                    ?>
+                                    <tr date="<?= $date ?>" class="date-highlighter">
+                                        <th scope="row"><?= $label ?></th>
+                                        <td>
+                                            <?php
+                                            if ($metric == "time") {
+                                                echo format_time_as_mmss(seconds_to_time($row[$metric][$which]));
+                                            } else {
+                                                echo position_to_percentile($row[$metric][$which]);
+                                            } ?>
+                                        </td>
+                                        <td>
+                                            <?= $date ?>
+                                        </td>
+                                    </tr>
+                                    <?php
+                                }
+                                ?>
                             </tbody>
                         </table>
                         <?php
