@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 require_once "setup.php";
 
 function check_if_best_or_worst(?float $best, ?float $worst, ?string $bestPk, ?string $worstPk, float $value, string $pk): array
@@ -281,7 +282,7 @@ foreach ($fetchedEvents as $row) {
 
         // challenges
         $stopwatchBingo[last_two_digits($time)][] = $pk;
-        $positionBingo[last_two_digits($position)][] = $pk;
+        $positionBingo[last_two_digits((string) $position)][] = $pk;
 
         if ($latestRunDate == null || $date > $latestRunDate) {
             $latestRunDate = $date;
@@ -696,8 +697,8 @@ function challenge_bar(string $title, string $description, int $barCompleted, in
                         <?php
                         $rangeTableMaxRunCountOverall = 0;
                         $rangeTableMaxRunCountParks = 0;
-                        $minSecs = $overall["time"]["best"];
-                        $maxSecs = $overall["time"]["worst"];
+                        $minSecs = (int) $overall["time"]["best"];
+                        $maxSecs = (int) $overall["time"]["worst"];
                         $minMins = intdiv($minSecs, 60);
                         $maxMins = intdiv($maxSecs, 60);
                         for ($m = $minMins; $m <= $maxMins; $m++) {

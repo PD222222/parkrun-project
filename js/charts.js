@@ -6,7 +6,6 @@ function initRunCharts() {
 }
 
 function renderRunTimeChart(element, title, plotData, backgrounds) {
-    console.log(plotData);
     plotData.forEach(trace => {
         if (trace.name === 'Run Time') {
             trace.line = trace.line || {};
