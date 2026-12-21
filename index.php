@@ -409,6 +409,34 @@ function all_runs(): array
     return $allRuns;
 }
 
+function render_milestone(array $milestoneList, array $milestonesAchieved): void
+{
+    global $runNumberOverall;
+    global $ranToday;
+    global $milestoneColours;
+    foreach ($milestoneList as $milestone) {
+        $colour = $milestoneColours[$milestone] ?? "#4caf50"; // fallback color
+        $percentage = min(100, round(($runNumberOverall / $milestone) * 100));
+        echo "<div class='progress-container'>";
+        echo "<div class='progress-label-container'>";
+        echo "<label for='milestone-bar-$milestone'>$milestone runs</label>";
+        if ($runNumberOverall < $milestone) {
+            $needed = $milestone - $runNumberOverall;
+            $estimatedDate = get_saturday_from_now($needed, $ranToday);
+            echo "<p>Estimated: $estimatedDate</p>";
+        } else {
+            $achieved = $milestonesAchieved[$milestone];
+            echo "<p>Achieved: " . date_to_string($achieved) . "</p>";
+        }
+        echo "</div>";
+        echo "<div class='progress-wrapper'>";
+        echo "<progress id='milestone-bar-$milestone' value='$runNumberOverall' max='$milestone' style='--progress-color: $colour;'></progress>";
+        echo "<span class='percentage'>$percentage%</span>";
+        echo "</div>"; // .progress-wrapper
+        echo "</div>"; // .progress-container
+    }
+}
+
 const EXTREMES = [
     "Best Time" => ["time", "best"],
     "Best Position" => ["position", "best"],
@@ -835,52 +863,12 @@ const EXTREMES = [
 
                 <div id="classic-milestones">
                     <?php
-                    foreach ($milestonesClassic as $milestone) {
-                        $colour = $milestoneColours[$milestone] ?? "#4caf50"; // fallback color
-                        $percentage = min(100, round(($runNumberOverall / $milestone) * 100));
-                        echo "<div class='progress-container'>";
-                        echo "<div class='progress-label-container'>";
-                        echo "<label for='milestone-bar-$milestone'>$milestone runs</label>";
-                        if ($runNumberOverall < $milestone) {
-                            $needed = $milestone - $runNumberOverall;
-                            $estimatedDate = get_saturday_from_now($needed, $ranToday);
-                            echo "<p>Estimated: $estimatedDate</p>";
-                        } else {
-                            $achieved = $milestoneAchievesClassic[$milestone];
-                            echo "<p>Achieved: " . date_to_string($achieved) . "</p>";
-                        }
-                        echo "</div>";
-                        echo "<div class='progress-wrapper'>";
-                        echo "<progress id='milestone-bar-$milestone' value='$runNumberOverall' max='$milestone' style='--progress-color: $colour;'></progress>";
-                        echo "<span class='percentage'>$percentage%</span>";
-                        echo "</div>"; // .progress-wrapper
-                        echo "</div>"; // .progress-container
-                    }
+                    render_milestone($milestonesClassic, $milestoneAchievesClassic);
                     ?>
                 </div>
                 <div id="new-milestones" hidden>
                     <?php
-                    foreach ($milestonesNew as $milestone) {
-                        $colour = $milestoneColours[$milestone] ?? "#4caf50"; // fallback color
-                        $percentage = min(100, round(($runNumberOverall / $milestone) * 100));
-                        echo "<div class='progress-container'>";
-                        echo "<div class='progress-label-container'>";
-                        echo "<label for='milestone-bar-$milestone'>$milestone runs</label>";
-                        if ($percentage < 100) {
-                            $needed = $milestone - $runNumberOverall;
-                            $estimatedDate = get_saturday_from_now($needed, $ranToday);
-                            echo "<p>Estimated: $estimatedDate</p>";
-                        } else {
-                            $achieved = $milestoneAchievesNew[$milestone];
-                            echo "<p>Achieved: " . date_to_string($achieved) . "</p>";
-                        }
-                        echo "</div>";
-                        echo "<div class='progress-wrapper'>";
-                        echo "<progress id='milestone-bar-$milestone' value='$runNumberOverall' max='$milestone' style='--progress-color: $colour;'></progress>";
-                        echo "<span class='percentage'>$percentage%</span>";
-                        echo "</div>"; // .progress-wrapper
-                        echo "</div>"; // .progress-container
-                    }
+                    render_milestone($milestonesNew, $milestoneAchievesNew);
                     ?>
                 </div>
             </div>
