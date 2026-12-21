@@ -84,6 +84,138 @@ function date_to_string(DateTimeImmutable $date)
     return date_format($date, "d/m/Y");
 }
 
+function highlight_class(string $pk, string $metric, $overall, $parkData, $park): string
+{
+    switch ($pk) {
+        case ($overall[$metric]["bestPk"]):
+            $class = "big-green";
+            break;
+        case ($overall[$metric]["worstPk"]):
+            $class = "big-red";
+            break;
+        case ($parkData[$park][$metric]["bestPk"]):
+            $class = "green";
+            break;
+        case ($parkData[$park][$metric]["worstPk"]):
+            $class = "red";
+            break;
+        default:
+            $class = "";
+    }
+    return $class;
+}
+
+function challenge_bar(string $title, string $description, int $barCompleted, int $barMax, bool $removeGap = false): void
+{
+    echo "<p class='challenge-title'" . ($removeGap ? "style='margin-top:0;'" : "") . ">$title</p>";
+    echo "<p class='challenge-desc'>$description</p>";
+    $barPercent = round(($barCompleted / $barMax) * 100);
+    ?>
+    <div class="progress-wrapper">
+        <progress value="<?= $barCompleted ?>" max="<?= $barMax ?>"></progress>
+        <span class="percentage"><?= $barPercent ?>%</span>
+    </div>
+    <?php
+}
+
+function all_runs(): array
+{
+    global $events;
+    $allRuns = [];
+    foreach ($events as $pk => $row) {
+        if ($row["type"] == "run") {
+            $allRuns[$pk] = $row;
+        }
+    }
+    return $allRuns;
+}
+
+function render_milestone(array $milestoneList, array $milestonesAchieved): void
+{
+    global $runNumberOverall;
+    global $ranToday;
+    global $milestoneColours;
+    foreach ($milestoneList as $milestone) {
+        $colour = $milestoneColours[$milestone] ?? "#4caf50"; // fallback color
+        $percentage = min(100, round(($runNumberOverall / $milestone) * 100));
+        echo "<div class='progress-container'>";
+        echo "<div class='progress-label-container'>";
+        echo "<label for='milestone-bar-$milestone'>$milestone runs</label>";
+        if ($runNumberOverall < $milestone) {
+            $needed = $milestone - $runNumberOverall;
+            $estimatedDate = get_saturday_from_now($needed, $ranToday);
+            echo "<p>Estimated: $estimatedDate</p>";
+        } else {
+            $achieved = $milestonesAchieved[$milestone];
+            echo "<p>Achieved: " . date_to_string($achieved) . "</p>";
+        }
+        echo "</div>";
+        echo "<div class='progress-wrapper'>";
+        echo "<progress id='milestone-bar-$milestone' value='$runNumberOverall' max='$milestone' style='--progress-color: $colour;'></progress>";
+        echo "<span class='percentage'>$percentage%</span>";
+        echo "</div>"; // .progress-wrapper
+        echo "</div>"; // .progress-container
+    }
+}
+
+function rank_by_key(array &$data, string $keyName, string $newKey, bool $descending = true): array
+{
+    // extract values for ranking
+    $values = [];
+    foreach ($data as $k => $row) {
+        $values[$k] = $row[$keyName] ?? null;
+    }
+
+    // sort by those values (preserve original keys)
+    if ($descending) {
+        arsort($values);
+    } else {
+        asort($values);
+    }
+
+    // assign ranks
+    $rank = 1;
+    $previousValue = null;
+    $adjustedRank = 1;
+
+    foreach ($values as $itemKey => $value) {
+        if ($previousValue !== null && $value !== $previousValue) {
+            $rank = $adjustedRank;
+        }
+
+        $data[$itemKey][$newKey] = $rank;
+
+        $previousValue = $value;
+        $adjustedRank++;
+    }
+
+    return $data;
+}
+
+function get_saturday_from_now(int $n, bool $ranToday)
+{
+    $date = new DateTimeImmutable();
+    if ($ranToday) {
+        $n += 1;
+    }
+
+    // Find the next Saturday (or today if today is Saturday)
+    if ($date->format("w") != 6) {
+        $date->modify("next Saturday");
+    }
+
+    // If n is 0, return this Saturday
+    if ($n === 0) {
+        return date_to_string($date);
+    }
+
+    // Otherwise, add (n - 1) more weeks
+    $date->modify("+" . ($n - 1) . " weeks");
+
+    return date_to_string($date);
+}
+
+
 $sql = "SELECT name, full_name, colour, colour2 FROM parks";
 $result = $conn->query($sql);
 
@@ -294,63 +426,6 @@ foreach ($fetchedEvents as $row) {
 $runNumberOverall -= 1; // to make sure that addition at the end of the loop doesn't add an extra.
 $averageTimeOverall = $totalRunTime / $runNumberOverall;
 
-function rank_by_key(array &$data, string $keyName, string $newKey, bool $descending = true): array
-{
-    // extract values for ranking
-    $values = [];
-    foreach ($data as $k => $row) {
-        $values[$k] = $row[$keyName] ?? null;
-    }
-
-    // sort by those values (preserve original keys)
-    if ($descending) {
-        arsort($values);
-    } else {
-        asort($values);
-    }
-
-    // assign ranks
-    $rank = 1;
-    $previousValue = null;
-    $adjustedRank = 1;
-
-    foreach ($values as $itemKey => $value) {
-        if ($previousValue !== null && $value !== $previousValue) {
-            $rank = $adjustedRank;
-        }
-
-        $data[$itemKey][$newKey] = $rank;
-
-        $previousValue = $value;
-        $adjustedRank++;
-    }
-
-    return $data;
-}
-
-function get_saturday_from_now(int $n, bool $ranToday)
-{
-    $date = new DateTimeImmutable();
-    if ($ranToday) {
-        $n += 1;
-    }
-
-    // Find the next Saturday (or today if today is Saturday)
-    if ($date->format("w") != 6) {
-        $date->modify("next Saturday");
-    }
-
-    // If n is 0, return this Saturday
-    if ($n === 0) {
-        return date_to_string($date);
-    }
-
-    // Otherwise, add (n - 1) more weeks
-    $date->modify("+" . ($n - 1) . " weeks");
-
-    return date_to_string($date);
-}
-
 rank_by_key($events, "seconds", "time_rank_overall", false);
 rank_by_key($events, "pos_decimal", "pos_rank_overall", false);
 foreach ($parkData as $park => &$thisParkData) {
@@ -362,80 +437,6 @@ foreach ($parkData as $park => &$thisParkData) {
     }
 }
 unset($thisParkData);
-
-function highlight_class(string $pk, string $metric, $overall, $parkData, $park): string
-{
-    switch ($pk) {
-        case ($overall[$metric]["bestPk"]):
-            $class = "big-green";
-            break;
-        case ($overall[$metric]["worstPk"]):
-            $class = "big-red";
-            break;
-        case ($parkData[$park][$metric]["bestPk"]):
-            $class = "green";
-            break;
-        case ($parkData[$park][$metric]["worstPk"]):
-            $class = "red";
-            break;
-        default:
-            $class = "";
-    }
-    return $class;
-}
-
-function challenge_bar(string $title, string $description, int $barCompleted, int $barMax, bool $removeGap = false): void
-{
-    echo "<p class='challenge-title'" . ($removeGap ? "style='margin-top:0;'" : "") . ">$title</p>";
-    echo "<p class='challenge-desc'>$description</p>";
-    $barPercent = round(($barCompleted / $barMax) * 100);
-    ?>
-    <div class="progress-wrapper">
-        <progress value="<?= $barCompleted ?>" max="<?= $barMax ?>"></progress>
-        <span class="percentage"><?= $barPercent ?>%</span>
-    </div>
-    <?php
-}
-
-function all_runs(): array
-{
-    global $events;
-    $allRuns = [];
-    foreach ($events as $pk => $row) {
-        if ($row["type"] == "run") {
-            $allRuns[$pk] = $row;
-        }
-    }
-    return $allRuns;
-}
-
-function render_milestone(array $milestoneList, array $milestonesAchieved): void
-{
-    global $runNumberOverall;
-    global $ranToday;
-    global $milestoneColours;
-    foreach ($milestoneList as $milestone) {
-        $colour = $milestoneColours[$milestone] ?? "#4caf50"; // fallback color
-        $percentage = min(100, round(($runNumberOverall / $milestone) * 100));
-        echo "<div class='progress-container'>";
-        echo "<div class='progress-label-container'>";
-        echo "<label for='milestone-bar-$milestone'>$milestone runs</label>";
-        if ($runNumberOverall < $milestone) {
-            $needed = $milestone - $runNumberOverall;
-            $estimatedDate = get_saturday_from_now($needed, $ranToday);
-            echo "<p>Estimated: $estimatedDate</p>";
-        } else {
-            $achieved = $milestonesAchieved[$milestone];
-            echo "<p>Achieved: " . date_to_string($achieved) . "</p>";
-        }
-        echo "</div>";
-        echo "<div class='progress-wrapper'>";
-        echo "<progress id='milestone-bar-$milestone' value='$runNumberOverall' max='$milestone' style='--progress-color: $colour;'></progress>";
-        echo "<span class='percentage'>$percentage%</span>";
-        echo "</div>"; // .progress-wrapper
-        echo "</div>"; // .progress-container
-    }
-}
 
 const EXTREMES = [
     "Best Time" => ["time", "best"],
@@ -923,8 +924,7 @@ const EXTREMES = [
                     $plotData["name"] = "Run Time";
                 }
                 $plotData = [$plotData]; // wrap as array of traces
-                $jsonPlotData = json_encode($plotData);
-
+            
                 $backgrounds = [];
                 $currentPark = null;
                 $startDate = null;
