@@ -141,10 +141,10 @@ $overall = [
 ];
 $streak = [];
 $longestStreak = [];
-$milestonesClassic = [25, 50, 100, 250, 500, 1000];
-$milestonesNew = [25, 50, 100, 200, 250, 300, 400, 500, 600, 700, 800, 900, 1000];
-$milestoneAchievesClassic = [];
-$milestoneAchievesNew = [];
+$classicMilestones = [25, 50, 100, 250, 500, 1000];
+$newMilestones = [25, 50, 100, 200, 250, 300, 400, 500, 600, 700, 800, 900, 1000];
+$classicMilestonesAchieved = [];
+$newMilestonesAchieved = [];
 $milestoneColours = [
     25 => "#9979CC",
     50 => "#FE2229",
@@ -254,11 +254,11 @@ foreach ($fetchedEvents as $row) {
         $parkData[$park]["time"] = check_if_best_or_worst($parkData[$park]["time"]["best"], $parkData[$park]["time"]["worst"], $parkData[$park]["time"]["bestPk"], $parkData[$park]["time"]["worstPk"], $seconds, $pk);
         $parkData[$park]["position"] = check_if_best_or_worst($parkData[$park]["position"]["best"], $parkData[$park]["position"]["worst"], $parkData[$park]["position"]["bestPk"], $parkData[$park]["position"]["worstPk"], $decimalPosition, $pk);
 
-        if (in_array($runNumberOverall, $milestonesClassic)) {
-            $milestoneAchievesClassic[$runNumberOverall] = $date;
+        if (in_array($runNumberOverall, $classicMilestones)) {
+            $classicMilestonesAchieved[$runNumberOverall] = $date;
         }
-        if (in_array($runNumberOverall, $milestonesNew)) {
-            $milestoneAchievesNew[$runNumberOverall] = $date;
+        if (in_array($runNumberOverall, $newMilestones)) {
+            $newMilestonesAchieved[$runNumberOverall] = $date;
         }
 
         $events[$pk] = [
@@ -863,12 +863,12 @@ const EXTREMES = [
 
                 <div id="classic-milestones">
                     <?php
-                    render_milestone($milestonesClassic, $milestoneAchievesClassic);
+                    render_milestone($classicMilestones, $classicMilestonesAchieved);
                     ?>
                 </div>
                 <div id="new-milestones" hidden>
                     <?php
-                    render_milestone($milestonesNew, $milestoneAchievesNew);
+                    render_milestone($newMilestones, $newMilestonesAchieved);
                     ?>
                 </div>
             </div>
