@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require_once "setup.php";
 
-function check_if_best_or_worst(?float $best, ?float $worst, ?string $bestPk, ?string $worstPk, float $value, string $pk): array
+function check_if_best_or_worst(float|null|int $best, float|null|int $worst, ?string $bestPk, ?string $worstPk, float|int $value, string $pk): array
 {
     $isBest = false;
     $isWorst = false;
@@ -33,15 +33,6 @@ function time_to_seconds(string $time): int
 {
     [$hours, $minutes, $seconds] = array_map("intval", explode(":", $time));
     return ($hours * 3600) + ($minutes * 60) + $seconds;
-}
-
-function seconds_to_time(float $seconds): string
-{
-    $seconds = (int) $seconds; // cast to int
-    $hours = floor($seconds / 3600);
-    $minutes = floor(($seconds % 3600) / 60);
-    $seconds %= 60;
-    return sprintf("%02d:%02d:%02d", $hours, $minutes, $seconds);
 }
 
 function format_time_as_mmss(string $time): string
@@ -215,6 +206,10 @@ function get_saturday_from_now(int $n, bool $ranToday)
     return date_to_string($date);
 }
 
+function format_seconds_as_mmss(int $s): string
+{
+    return sprintf("%02d:%02d", intdiv($s, 60), $s % 60);
+}
 
 $sql = "SELECT name, full_name, colour, colour2 FROM parks";
 $result = $conn->query($sql);
@@ -527,10 +522,10 @@ const EXTREMES = [
                             $runNumPark = $row["run_num_park"];
 
                             $difference = $seconds - $overall["time"]["best"];
-                            $differenceFormatted = format_time_as_mmss(seconds_to_time($difference));
+                            $differenceFormatted = format_seconds_as_mmss($difference);
                             $row["overall_diff_pb"] = $differenceFormatted;
                             $difference = $seconds - $parkData[$park]["time"]["best"];
-                            $differenceFormatted = format_time_as_mmss(seconds_to_time($difference));
+                            $differenceFormatted = format_seconds_as_mmss($difference);
                             $row["park_diff_pb"] = $differenceFormatted;
                             $row["formatted_date"] = date_to_string($row["date"]);
 
@@ -585,7 +580,7 @@ const EXTREMES = [
                                     <td>
                                         <?php
                                         if ($metric == "time") {
-                                            echo format_time_as_mmss(seconds_to_time($overall[$metric][$which]));
+                                            echo format_seconds_as_mmss($overall[$metric][$which]);
                                         } else {
                                             echo position_to_percentile($overall[$metric][$which]);
                                         } ?>
@@ -625,7 +620,7 @@ const EXTREMES = [
                                         <td>
                                             <?php
                                             if ($metric == "time") {
-                                                echo format_time_as_mmss(seconds_to_time($row[$metric][$which]));
+                                                echo format_seconds_as_mmss($row[$metric][$which]);
                                             } else {
                                                 echo position_to_percentile($row[$metric][$which]);
                                             } ?>
@@ -675,7 +670,7 @@ const EXTREMES = [
                             echo "<td>" . date_to_string(reset($events)["date"]) . "</td>";
                             echo "<td>" . date_to_string(end($events)["date"]) . "</td>";
                             echo "<td>" . $runNumberOverall . "</td>";
-                            echo "<td>" . format_time_as_mmss(seconds_to_time($averageTimeOverall)) . "</td>";
+                            echo "<td>" . format_seconds_as_mmss((int) round($averageTimeOverall)) . "</td>";
                             echo "<td>" . number_format(average_of_column(all_runs(), "pos_out_of"), 2) . "</td>"; ?>
                         </tr>
                         <?php
@@ -686,7 +681,7 @@ const EXTREMES = [
                             echo "<td>" . date_to_string(reset($ParkRuns)["date"]) . "</td>";
                             echo "<td>" . date_to_string(end($ParkRuns)["date"]) . "</td>";
                             echo "<td>" . count($ParkRuns) . "</td>";
-                            echo "<td>" . format_time_as_mmss(seconds_to_time(average_of_column($ParkRuns, "seconds"))) . "</td>";
+                            echo "<td>" . format_seconds_as_mmss((int) round(average_of_column($ParkRuns, "seconds"))) . "</td>";
                             echo "<td>" . number_format(average_of_column($ParkRuns, "pos_out_of"), 2) . "</td>";
                             echo "</tr>";
                         }
