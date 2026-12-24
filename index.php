@@ -478,11 +478,7 @@ const EXTREMES = [
                             $decimalPosition = $row["pos_decimal"];
                             $ispb = $row["is_overall_running_pb"];
                             $ispw = $row["is_overall_running_pw"];
-                            $timeRank = $row["time_rank_overall"];
-                            $timeRankParkly = $row["time_rank_parkly"];
-                            $posRank = $row["pos_rank_overall"];
                             $runNum = $row["run_num_overall"];
-                            $runNumPark = $row["run_num_park"];
 
                             $difference = $seconds - $overall["time"]["best"];
                             $differenceFormatted = format_seconds_as_mmss($difference);
