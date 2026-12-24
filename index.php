@@ -71,7 +71,7 @@ function gap_in_dates(DateTimeImmutable $date1, DateTimeImmutable $date2): int
     return $days;
 }
 
-function date_to_string(DateTimeImmutable $date): string
+function date_to_string(DateTime|DateTimeImmutable $date): string
 {
     return date_format($date, "d/m/Y");
 }
@@ -186,7 +186,7 @@ function rank_by_key(array &$data, string $keyName, string $newKey, bool $descen
 
 function get_saturday_from_now(int $n, bool $ranToday): string
 {
-    $date = new DateTimeImmutable();
+    $date = new DateTime();
     if ($ranToday) {
         $n += 1;
     }
@@ -856,7 +856,6 @@ const UniqueDaysOfAYear = 366;
         <h2>Graphs</h2>
         <div>
             <?php
-
             $graphedParks = ["All"];
             foreach ($parkData as $park => $thisParkData) {
                 if (count($thisParkData["runs"]) >= MinimumRunsForGraph) {
