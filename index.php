@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once "setup.php";
+require_once "queries.php";
 
 function check_if_best_or_worst(float|null|int $best, float|null|int $worst, ?string $bestPk, ?string $worstPk, float|int $value, string $pk): array
 {
@@ -47,13 +48,13 @@ function last_two_digits(string $value): string
     return sprintf("%02d", substr($value, -2));
 }
 
-function position_to_percentile(float $decimalPosition)
+function position_to_percentile(float $decimalPosition): string
 {
     $percentilePosition = round($decimalPosition * 100) . "%";
     return $percentilePosition;
 }
 
-function average_of_column($array, $column)
+function average_of_column(array $array, string $column): float
 {
     $columns = array_column($array, $column);
     $average = array_sum($columns) / count($array);
@@ -70,12 +71,12 @@ function gap_in_dates(DateTimeImmutable $date1, DateTimeImmutable $date2): int
     return $days;
 }
 
-function date_to_string(DateTimeImmutable $date)
+function date_to_string(DateTimeImmutable $date): string
 {
     return date_format($date, "d/m/Y");
 }
 
-function highlight_class(string $pk, string $metric, $overall, $parkData, $park): string
+function highlight_class(string $pk, string $metric, array $overall, array $parkData, string $park): string
 {
     switch ($pk) {
         case ($overall[$metric]["bestPk"]):
@@ -183,7 +184,7 @@ function rank_by_key(array &$data, string $keyName, string $newKey, bool $descen
     return $data;
 }
 
-function get_saturday_from_now(int $n, bool $ranToday)
+function get_saturday_from_now(int $n, bool $ranToday): string
 {
     $date = new DateTimeImmutable();
     if ($ranToday) {
@@ -211,53 +212,15 @@ function format_seconds_as_mmss(int $s): string
     return sprintf("%02d:%02d", intdiv($s, 60), $s % 60);
 }
 
-$sql = "SELECT name, full_name, colour, colour2 FROM parks";
-$result = $conn->query($sql);
-
 $alphabeteer = [];
 $parkrunAlphabet = "abcdefghijklmnopqrstuvwyz";
 foreach (str_split($parkrunAlphabet) as $char) {
     $alphabeteer[$char] = [];
 }
 
-$parkColours = [];
-$parkCSS = "<style>";
-while ($row = $result->fetch_assoc()) {
-    $name = $row["name"];
-    $colour1 = $row["colour"];
-    $colour2 = $row["colour2"];
-    $parkCSS .= ".$name{";
-    $parkCSS .= "background-color: $colour1 !important;";
-    $parkCSS .= "color: $colour2 !important;";
-    $parkCSS .= "}";
-    $parkColours[$name] = [$colour1, $colour2];
-    $fullName = $row["full_name"];
-    $firstChar = substr($fullName, 0, 1);
-    $alphabeteer[$firstChar][] = $fullName;
-}
-$parkCSS .= "</style>";
+[$parkCSS, $parkColours, $alphabeteer] = fetch_park_colours($conn, $alphabeteer);
 
-// $sql = "SELECT pk, date, time, park, position, pos_out_of FROM runs ORDER BY date";
-
-$runners = ["paddi" => 10632350];
-$whoRan = "paddi";
-$sql = $conn->prepare("SELECT pk, date, time, park, position, pos_out_of, course FROM runs WHERE runner=? ORDER BY date");
-$sql->bind_param("s", $runners[$whoRan]);
-$sql->execute();
-$result = $sql->get_result();
-
-$fetchedEvents = [];
-while ($row = $result->fetch_assoc()) {
-    $fetchedEvents[] = $row;
-}
-
-$sql = $conn->prepare("SELECT pk, date, role, park FROM volunteers WHERE runner=? ORDER BY date");
-$sql->bind_param("s", $runners[$whoRan]);
-$sql->execute();
-$result = $sql->get_result();
-while ($row = $result->fetch_assoc()) {
-    $fetchedEvents[] = $row;
-}
+$fetchedEvents = fetch_events($conn);
 
 // initialise tracking
 $events = [];

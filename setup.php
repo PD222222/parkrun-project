@@ -3,7 +3,7 @@ mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 require_once "config.php";
 
-function is_post_set($key)
+function is_post_set($key): bool
 {
     return isset($_POST[$key]) && !empty($_POST[$key]);
 }
