@@ -396,12 +396,15 @@ foreach ($parkData as $park => &$thisParkData) {
 }
 unset($thisParkData);
 
-const EXTREMES = [
+const Extremes = [
     "Best Time" => ["time", "best"],
     "Best Position" => ["position", "best"],
     "Worst Time" => ["time", "worst"],
     "Worst Position" => ["position", "worst"],
 ];
+const MinimumRunsForGraph = 5;
+const DaysInAWeek = 7;
+const UniqueDaysOfAYear = 366;
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -490,7 +493,7 @@ const EXTREMES = [
 
                             $onClick = json_encode($row);
 
-                            echo "<tr date='$date' onclick='showRunWindow($onClick)' park='$park' class='$streakLost'>";
+                            echo "<tr data-date='$date' onclick='showRunWindow($onClick)' data-park='$park' class='$streakLost'>";
                             echo "<td>$runNum$special</td>";
                             echo "<td>$date</td>";
                             if ($course) {
@@ -511,7 +514,7 @@ const EXTREMES = [
                             echo "</tr>";
                         } else {
                             $role = $row["role"];
-                            echo "<tr date='$date' park='$park' class='$streakLost'>";
+                            echo "<tr data-date='$date' data-park='$park' class='$streakLost'>";
                             echo "<td>$special</td>";
                             echo "<td>$date</td>";
                             echo "<td class='$park $streakLost'>$park</td>";
@@ -531,10 +534,10 @@ const EXTREMES = [
                         </thead>
                         <tbody>
                             <?php
-                            foreach (EXTREMES as $label => [$metric, $which]) {
+                            foreach (Extremes as $label => [$metric, $which]) {
                                 $date = date_to_string($events[$overall[$metric][$which . "Pk"]]["date"]);
                                 ?>
-                                <tr date="<?= $date ?>" class="date-highlighter">
+                                <tr data-date="<?= $date ?>" class="date-highlighter">
                                     <th scope="row"><?= $label ?></th>
                                     <td>
                                         <?php
@@ -566,15 +569,15 @@ const EXTREMES = [
                         <table class="styled-table">
                             <thead>
                                 <tr>
-                                    <?php echo "<td class='$park park-selector' park='$park'>$park</td>"; ?>
+                                    <?php echo "<td class='$park park-selector' data-park='$park'>$park</td>"; ?>
                                 </tr>
                             </thead>
                             <tbody>
                                 <?php
-                                foreach (EXTREMES as $label => [$metric, $which]) {
+                                foreach (Extremes as $label => [$metric, $which]) {
                                     $date = date_to_string($row["runs"][$row[$metric][$which . "Pk"]]["date"]);
                                     ?>
-                                    <tr date="<?= $date ?>" class="date-highlighter">
+                                    <tr data-date="<?= $date ?>" class="date-highlighter">
                                         <th scope="row"><?= $label ?></th>
                                         <td>
                                             <?php
@@ -786,7 +789,7 @@ const EXTREMES = [
                     "Date bingo",
                     "Attend a parkrun on every day of the year",
                     $barCompleted,
-                    366
+                    UniqueDaysOfAYear
                 );
 
                 $barCompleted = count(array_filter($alphabeteer, function ($x) {
@@ -853,10 +856,10 @@ const EXTREMES = [
         <h2>Graphs</h2>
         <div>
             <?php
-            $minimumRunsForGraph = 4;
+
             $graphedParks = ["All"];
             foreach ($parkData as $park => $thisParkData) {
-                if (count($thisParkData["runs"]) > $minimumRunsForGraph) {
+                if (count($thisParkData["runs"]) >= MinimumRunsForGraph) {
                     $graphedParks[] = $park;
                 }
             }
@@ -888,7 +891,7 @@ const EXTREMES = [
                 // usort($runs2, fn($a, $b) => strtotime($a["date"]) <=> strtotime($b["date"]));
             
                 foreach ($graphingRuns as $index => $run) {
-                    if ($run["park"] !== $currentPark || gap_in_dates($previousDate, $run["date"]) > 7) {
+                    if ($run["park"] !== $currentPark || gap_in_dates($previousDate, $run["date"]) > DaysInAWeek) {
                         // Save previous range
                         if ($currentPark !== null && $startDate !== null) {
                             $x0 = $startDate;

@@ -1,37 +1,37 @@
-var selectedPark = "";
+var selectedPark = '';
 function filterRunsByPark() {
-    if (selectedPark == "") {
+    if (selectedPark == '') {
         document.querySelectorAll('table#main-table tbody tr').forEach(row => {
-            row.style.display = "";
+            row.style.display = '';
         })
     } else {
         document.querySelectorAll('table#main-table tbody tr').forEach(row => {
-            let rowPark = row.getAttribute("park");
+            let rowPark = row.getAttribute('data-park');
             if (rowPark == selectedPark) {
-                row.style.display = "";
+                row.style.display = '';
             } else {
-                row.style.display = "none";
+                row.style.display = 'none';
             }
         })
     }
 };
 
 document.querySelectorAll('.park-selector').forEach(element => {
-    element.addEventListener("click", () => {
-        const park = element.getAttribute("park");
+    element.addEventListener('click', () => {
+        const park = element.getAttribute('data-park');
         if (selectedPark == park) {
-            selectedPark = "";
+            selectedPark = '';
         } else {
             selectedPark = park;
         }
         filterRunsByPark();
     })
 });
-document.addEventListener("click", (event) => {
-    if (!event.target.closest(".park-selector")
-        && !event.target.closest("#main-table")
-        && !event.target.closest("#runWindow")) {
-        selectedPark = "";
+document.addEventListener('click', (event) => {
+    if (!event.target.closest('.park-selector')
+        && !event.target.closest('#main-table')
+        && !event.target.closest('#runWindow')) {
+        selectedPark = '';
         filterRunsByPark();
     }
 });

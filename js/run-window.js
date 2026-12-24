@@ -1,6 +1,6 @@
 function showRunWindow(runData) {
     document.getElementById('runWindow').classList.add('active');
-    document.getElementById('run-title').textContent = runData['park'] + " " + runData['formatted_date'];
+    document.getElementById('run-title').textContent = runData['park'] + ' ' + runData['formatted_date'];
     document.getElementById('run-time').textContent = runData['time'];
     document.getElementById('run-position').textContent = `${runData['position']} out of ${runData['pos_out_of']} (${(runData['pos_decimal'] * 100).toFixed(1)}%)`
     document.getElementById('run-park').textContent = runData['park'];

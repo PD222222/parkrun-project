@@ -1,16 +1,16 @@
-var milestoneSwitch = document.getElementById("milestone-switch");
-var classicMilestones = document.getElementById("classic-milestones");
-var newMilestones = document.getElementById("new-milestones");
-var milestoneLabel = document.getElementById("milestone-switch-label");
+var milestoneSwitch = document.getElementById('milestone-switch');
+var classicMilestones = document.getElementById('classic-milestones');
+var newMilestones = document.getElementById('new-milestones');
+var milestoneLabel = document.getElementById('milestone-switch-label');
 
-milestoneSwitch.addEventListener("change", function () {
+milestoneSwitch.addEventListener('change', function () {
     if (this.checked) {
         classicMilestones.hidden = false;
         newMilestones.hidden = true;
-        milestoneLabel.innerText = "Classic";
+        milestoneLabel.innerText = 'Classic';
     } else {
         classicMilestones.hidden = true;
         newMilestones.hidden = false;
-        milestoneLabel.innerText = "New";
+        milestoneLabel.innerText = 'New';
     }
 });
