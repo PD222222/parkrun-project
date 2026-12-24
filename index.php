@@ -634,14 +634,14 @@ const EXTREMES = [
                         </tr>
                         <?php
                         foreach ($parkData as $park => $row) {
-                            $ParkRuns = $row["runs"];
+                            $parkRuns = $row["runs"];
                             echo "<tr>";
                             echo "<td class='$park'>$park</td>";
-                            echo "<td>" . date_to_string(reset($ParkRuns)["date"]) . "</td>";
-                            echo "<td>" . date_to_string(end($ParkRuns)["date"]) . "</td>";
-                            echo "<td>" . count($ParkRuns) . "</td>";
-                            echo "<td>" . format_seconds_as_mmss((int) round(average_of_column($ParkRuns, "seconds"))) . "</td>";
-                            echo "<td>" . number_format(average_of_column($ParkRuns, "pos_out_of"), 2) . "</td>";
+                            echo "<td>" . date_to_string(reset($parkRuns)["date"]) . "</td>";
+                            echo "<td>" . date_to_string(end($parkRuns)["date"]) . "</td>";
+                            echo "<td>" . count($parkRuns) . "</td>";
+                            echo "<td>" . format_seconds_as_mmss((int) round(average_of_column($parkRuns, "seconds"))) . "</td>";
+                            echo "<td>" . number_format(average_of_column($parkRuns, "pos_out_of"), 2) . "</td>";
                             echo "</tr>";
                         }
                         ?>
@@ -862,15 +862,15 @@ const EXTREMES = [
             }
 
             foreach ($graphedParks as $graphingPark):
-                $runs2 = [];
+                $graphingRuns = [];
                 foreach ($events as $run) {
                     if ($run["type"] == "run" && ($graphingPark == "All" || $run["park"] == $graphingPark)) {
-                        $runs2[] = $run;
+                        $graphingRuns[] = $run;
                     }
                 }
 
                 $plotData = [];
-                foreach ($runs2 as $run) {
+                foreach ($graphingRuns as $run) {
                     $plotData["x"][] = $run["date"]->format("Y-m-d");
                     $plotData["y"][] = $run["seconds"];
                     $plotData["type"] = "scatter";
@@ -887,7 +887,7 @@ const EXTREMES = [
                 // Make sure runs are sorted by date
                 // usort($runs2, fn($a, $b) => strtotime($a["date"]) <=> strtotime($b["date"]));
             
-                foreach ($runs2 as $index => $run) {
+                foreach ($graphingRuns as $index => $run) {
                     if ($run["park"] !== $currentPark || gap_in_dates($previousDate, $run["date"]) > 7) {
                         // Save previous range
                         if ($currentPark !== null && $startDate !== null) {
@@ -908,7 +908,7 @@ const EXTREMES = [
                 }
 
                 // Add the last range using the actual last run's date
-                $lastDate = $runs2[array_key_last($runs2)]["date"];
+                $lastDate = $graphingRuns[array_key_last($graphingRuns)]["date"];
                 if ($currentPark !== null && $startDate !== null) {
                     $x0 = $startDate;
                     $x1 = $lastDate;
