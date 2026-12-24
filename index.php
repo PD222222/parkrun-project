@@ -927,11 +927,10 @@ const UniqueDaysOfAYear = 366;
                 }
                 unset($bg);
                 ?>
-                <div id="graph<?= $graphingPark ?>" class="run-chart" style="width: 100%; height: 600px;"
-                    data-title="<?= $graphingPark ?>" data-chart="<?= htmlspecialchars(json_encode([
-                          'plotData' => $plotData,
-                          'backgrounds' => $backgrounds,
-                      ], JSON_THROW_ON_ERROR)) ?>">
+                <div id="graph<?= $graphingPark ?>" class="run-chart" data-title="<?= $graphingPark ?>" data-chart="<?= htmlspecialchars(json_encode([
+                        'plotData' => $plotData,
+                        'backgrounds' => $backgrounds,
+                    ], JSON_THROW_ON_ERROR)) ?>">
                 </div>
             <?php endforeach; ?>
         </div>
