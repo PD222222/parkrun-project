@@ -67,9 +67,8 @@ function average_of_column(array $array, string $column): float
     return $average;
 }
 
-function all_runs(): array
+function all_runs(array $events): array
 {
-    global $events;
     $allRuns = [];
     foreach ($events as $pk => $row) {
         if ($row["type"] == "run") {
@@ -77,4 +76,10 @@ function all_runs(): array
         }
     }
     return $allRuns;
+}
+
+function get_time_difference(int $seconds1, int $seconds2): string
+{
+    $difference = $seconds1 - $seconds2;
+    return format_seconds_as_mmss($difference);
 }

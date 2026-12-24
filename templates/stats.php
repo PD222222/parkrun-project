@@ -19,7 +19,7 @@
                     echo "<td>" . date_to_string(end($events)["date"]) . "</td>";
                     echo "<td>" . $runNumberOverall . "</td>";
                     echo "<td>" . format_seconds_as_mmss((int) round($averageTimeOverall)) . "</td>";
-                    echo "<td>" . number_format(average_of_column(all_runs(), "pos_out_of"), 2) . "</td>"; ?>
+                    echo "<td>" . number_format(average_of_column(all_runs($events), "pos_out_of"), 2) . "</td>"; ?>
                 </tr>
                 <?php
                 foreach ($parkData as $park => $row) {

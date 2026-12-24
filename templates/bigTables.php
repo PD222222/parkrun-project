@@ -32,6 +32,7 @@
             $special = ($row["event_type"] == "Special" ? " S" : "");
 
             if ($type == "run") {
+                $payload = [];
                 $time = $row["time"];
                 $seconds = $row["seconds"];
                 $position = $row["position"];
@@ -42,15 +43,23 @@
                 $ispw = $row["is_overall_running_pw"];
                 $runNum = $row["run_num_overall"];
 
-                $difference = $seconds - $overall["time"]["best"];
-                $differenceFormatted = format_seconds_as_mmss($difference);
-                $row["overall_diff_pb"] = $differenceFormatted;
-                $difference = $seconds - $parkData[$park]["time"]["best"];
-                $differenceFormatted = format_seconds_as_mmss($difference);
-                $row["park_diff_pb"] = $differenceFormatted;
-                $row["formatted_date"] = date_to_string($row["date"]);
-
-                $onClick = json_encode($row);
+                $payload = [
+                    "park" => $park,
+                    "time" => $time,
+                    "date" => $date,
+                    "position" => $position,
+                    "pos_out_of" => $positionOutOf,
+                    "pos_decimal" => $decimalPosition,
+                    "run_num_park" => $row["run_num_park"],
+                    "run_num_overall" => $runNum,
+                    "time_rank_parkly" => $row["time_rank_parkly"],
+                    "pos_rank_parkly" => $row["pos_rank_parkly"],
+                    "time_rank_overall" => $row["time_rank_overall"],
+                    "pos_rank_overall" => $row["pos_rank_overall"],
+                    "park_diff_pb" => get_time_difference($seconds, $parkData[$park]["time"]["best"]),
+                    "overall_diff_pb" => get_time_difference($seconds, $overall["time"]["best"]),
+                ];
+                $onClick = json_encode($payload);
 
                 echo "<tr data-date='$date' onclick='showRunWindow($onClick)' data-park='$park' class='$streakLost'>";
                 echo "<td>$runNum$special</td>";

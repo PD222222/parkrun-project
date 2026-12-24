@@ -78,12 +78,12 @@
 
         <div id="classic-milestones">
             <?php
-            render_milestone($classicMilestones, $classicMilestonesAchieved);
+            render_milestone($classicMilestones, $classicMilestonesAchieved, $runNumberOverall, $ranToday, $milestoneColours);
             ?>
         </div>
         <div id="new-milestones" hidden>
             <?php
-            render_milestone($newMilestones, $newMilestonesAchieved);
+            render_milestone($newMilestones, $newMilestonesAchieved, $runNumberOverall, $ranToday, $milestoneColours);
             ?>
         </div>
     </div>

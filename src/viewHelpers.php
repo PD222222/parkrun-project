@@ -33,11 +33,8 @@ function challenge_bar(string $title, string $description, int $barCompleted, in
     <?php
 }
 
-function render_milestone(array $milestoneList, array $milestonesAchieved): void
+function render_milestone(array $milestoneList, array $milestonesAchieved, int $runNumberOverall, bool $ranToday, array $milestoneColours): void
 {
-    global $runNumberOverall;
-    global $ranToday;
-    global $milestoneColours;
     foreach ($milestoneList as $milestone) {
         $colour = $milestoneColours[$milestone] ?? "#4caf50"; // fallback color
         $percentage = min(100, round(($runNumberOverall / $milestone) * 100));
