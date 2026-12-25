@@ -56,7 +56,7 @@
             "Alphabeteer",
             "Attend a parkrun starting with every letter of the alphabet",
             $barCompleted,
-            strlen($parkrunAlphabet)
+            strlen(ParkrunAlphabet)
         );
         ?>
     </div>
@@ -78,12 +78,12 @@
 
         <div id="classic-milestones">
             <?php
-            render_milestone($classicMilestones, $classicMilestonesAchieved, $runNumberOverall, $ranToday, $milestoneColours);
+            render_milestone(ClassicMilestones, $classicMilestonesAchieved, $runNumberOverall, $ranToday, MilestoneColours);
             ?>
         </div>
         <div id="new-milestones" hidden>
             <?php
-            render_milestone($newMilestones, $newMilestonesAchieved, $runNumberOverall, $ranToday, $milestoneColours);
+            render_milestone(NewMilestones, $newMilestonesAchieved, $runNumberOverall, $ranToday, MilestoneColours);
             ?>
         </div>
     </div>

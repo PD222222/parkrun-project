@@ -9,13 +9,11 @@ require_once "src/dateCalculations.php";
 require_once "src/formatters.php";
 
 $alphabeteer = [];
-$parkrunAlphabet = "abcdefghijklmnopqrstuvwyz";
-foreach (str_split($parkrunAlphabet) as $char) {
+foreach (str_split(ParkrunAlphabet) as $char) {
     $alphabeteer[$char] = [];
 }
 
 [$parkCSS, $parkColours, $alphabeteer] = fetch_park_colours($conn, $alphabeteer);
-
 $fetchedEvents = fetch_events($conn);
 
 // initialise tracking
@@ -27,25 +25,9 @@ $overall = [
 ];
 $streak = [];
 $longestStreak = [];
-$classicMilestones = [25, 50, 100, 250, 500, 1000];
-$newMilestones = [25, 50, 100, 200, 250, 300, 400, 500, 600, 700, 800, 900, 1000];
+
 $classicMilestonesAchieved = [];
 $newMilestonesAchieved = [];
-$milestoneColours = [
-    25 => "#9979CC",
-    50 => "#FE2229",
-    100 => "#1B191C",
-    200 => "#4FA5D9",
-    250 => "#205F62",
-    300 => "#E5612E",
-    400 => "#880030",
-    500 => "#014EC9",
-    600 => "#B2D601",
-    700 => "#262E5F",
-    800 => "#80217D",
-    900 => "#5C8C30",
-    1000 => "#FDEB20"
-];
 
 // challenges
 $stopwatchBingo = [];
@@ -140,10 +122,10 @@ foreach ($fetchedEvents as $row) {
         $parkData[$park]["time"] = check_if_best_or_worst($parkData[$park]["time"]["best"], $parkData[$park]["time"]["worst"], $parkData[$park]["time"]["bestPk"], $parkData[$park]["time"]["worstPk"], $seconds, $pk);
         $parkData[$park]["position"] = check_if_best_or_worst($parkData[$park]["position"]["best"], $parkData[$park]["position"]["worst"], $parkData[$park]["position"]["bestPk"], $parkData[$park]["position"]["worstPk"], $decimalPosition, $pk);
 
-        if (in_array($runNumberOverall, $classicMilestones)) {
+        if (in_array($runNumberOverall, ClassicMilestones)) {
             $classicMilestonesAchieved[$runNumberOverall] = $date;
         }
-        if (in_array($runNumberOverall, $newMilestones)) {
+        if (in_array($runNumberOverall, NewMilestones)) {
             $newMilestonesAchieved[$runNumberOverall] = $date;
         }
 
